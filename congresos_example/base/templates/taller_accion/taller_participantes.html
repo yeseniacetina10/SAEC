@@ -1,4 +1,32 @@
 <!doctype html>
+<!--
+  Plantilla: taller_participantes.html
+
+  Resumen general:
+  - Página de gestión de participantes inscritos a un Taller del congreso.
+  - Muestra encabezado con imagen/título del Taller y acciones rápidas:
+    Inscribir, Exportar (descargar) e Imprimir (abre vista de impresión).
+  - Lista a los inscritos con búsqueda y paginación en cliente, mostrando
+    nombre, correo, "Rol / Cargo / Semestre" y campos adicionales (`extra_fields`).
+  - Acciones por fila: editar datos del participante (abre edición con `next` de retorno)
+    y eliminar la inscripción del taller (con confirmación).
+  - Si Bootstrap JS no está cargado, incluye un fallback para modales.
+
+  Contexto esperado (desde la vista):
+  - `congreso`: instancia del congreso.
+  - `taller`: datos del taller (title, image).
+  - `inscripciones`: lista de inscripciones con `user` y `performance_level`.
+  - `extra_fields` y `extra_values_by_user`: definición y valores por usuario para columnas extra.
+  - `eligibles`: opciones de membresías de participantes no inscritos (para inscribir).
+  - `membership_by_user`: mapa user.id -> membership.id para construir enlace de edición.
+  - `is_admin`: bandera para habilitar/ocultar acciones según permisos.
+
+  Flujo principal:
+  1) Inscribir: abrir modal, elegir participante elegible y enviar al backend.
+  2) Exportar: descargar archivo del taller con participantes.
+  3) Imprimir: abrir página de impresión en pestaña nueva.
+  4) Búsqueda/paginación: filtra y pagina filas en el cliente; persistencia del tamaño en `localStorage`.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -11,16 +39,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
   <style>
+    <!-- Estilo de botones de acción en tabla -->
     .action-btn{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;color:#334155;margin-right:6px;transition:.12s background, .12s box-shadow, .12s color;}
     .action-btn:hover{background:#f7fafc;box-shadow:0 2px 6px rgba(16,24,40,.08);color:#0f172a;}
     .action-btn:disabled{opacity:.55;pointer-events:none;}
   </style>
 </head>
 <body>
+  <!-- Sidebar del congreso: navegación lateral y accesos -->
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
+    <!-- Barra superior del congreso: título, sesión y acciones -->
     {% include 'partials/congreso_topbar.html' %}
 
+    <!-- Hero: imagen y título del taller + acciones rápidas -->
     <section class="hero-banner">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-start justify-content-between">
@@ -31,14 +63,17 @@
             <h2 class="hero-title m-0" style="font-size:1.6rem;">{{ taller.title }}</h2>
           </div>
           <div class="d-grid gap-2" style="min-width:180px;">
+            <!-- Abrir modal para inscribir participante -->
             <button type="button" class="btn btn-success btn-sm w-100" data-bs-toggle="modal" data-bs-target="#inscribirModal" aria-label="Inscribir" title="Inscribir">
               <i class="bi bi-person-plus"></i>
               <span class="visually-hidden">Inscribir</span>
             </button>
+            <!-- Exportar listado del taller -->
             <a href="{% url 'taller_export' congreso.id taller.id %}" class="btn btn-primary btn-sm w-100" aria-label="Reporte" title="Reporte">
               <i class="bi bi-download"></i>
               <span class="visualmente-hidden"></span>
             </a>
+            <!-- Imprimir: abre vista específica de impresión -->
             <a href="{% url 'taller_participantes_print' congreso.id taller.id %}" target="_blank" rel="noopener" class="btn btn-dark btn-sm w-100" aria-label="Imprimir" title="Imprimir">
               <i class="bi bi-printer"></i>
               <span class="visually-hidden">Imprimir</span>
@@ -48,6 +83,7 @@
       </div>
     </section>
 
+    <!-- Mensajes del sistema (success/error/warning/info) -->
     {% if messages %}
       <div class="container-fluid px-0">
         {% for m in messages %}
@@ -71,10 +107,12 @@
           <div class="modal-header"><h5 class="modal-title">Inscribir participante</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
           <form method="post" action="{% url 'taller_participantes' congreso.id taller.id %}">
             {% csrf_token %}
+            <!-- Acción del formulario: inscribir via backend -->
             <input type="hidden" name="action" value="add" />
             <div class="modal-body">
               <div class="mb-3">
                 <label class="form-label">Participante</label>
+                <!-- Selección de participante elegible (no inscrito aún) -->
                 <select name="membership_id" class="form-select" required>
                   {% if eligibles %}
                     {% for opt in eligibles %}
@@ -93,10 +131,12 @@
       </div>
     </div>
 
+    <!-- Panel con listado de participantes inscritos -->
     <div class="container-fluid" style="padding-left:0; padding-right:0;">
   <div class="panel"><div class="panel-header"><span class="panel-title-blue">Participantes inscritos al taller</span></div>
         <div class="panel-body">
           {% if inscripciones %}
+            <!-- Controles de tabla: paginación y búsqueda en cliente -->
             <div class="d-flex align-items-center justify-content-between mb-2 gap-2">
               <div class="d-flex align-items-center gap-2">
                 <label class="mb-0" for="entriesSelectTaller">Mostrar</label>
@@ -113,6 +153,7 @@
                 <input id="tableSearchTaller" type="text" class="form-control form-control-sm" placeholder="Buscar..." style="width:220px;" />
               </div>
             </div>
+            <!-- Tabla con columnas dinámicas por campos extra y acciones por fila -->
             <div class="table-responsive">
               <table class="table table-striped align-middle" id="tallerTable">
                 <thead>
@@ -138,6 +179,7 @@
                         {% endwith %}
                       {% endfor %}
                       <td class="text-end">
+                        <!-- Acciones: editar participante (con retorno a esta página) o eliminar inscripción -->
                         <form method="post" style="display:inline-flex;align-items:center;gap:6px;">
                           {% csrf_token %}
                           <input type="hidden" name="action" value="remove" />
@@ -159,6 +201,7 @@
                 </tbody>
               </table>
             </div>
+            <!-- Información de paginación y controles de páginas -->
             <div class="d-flex align-items-center justify-content-between mt-2">
               <div id="tallerInfo" class="text-secondary small"></div>
               <ul id="tallerPager" class="pagination pagination-sm mb-0"></ul>
@@ -169,10 +212,12 @@
         </div>
       </div>
     </div>
+    <!-- Pie de página reutilizable -->
     {% include 'partials/footer.html' %}
   </div>
 </body>
 </html>
+<!-- Scripts: búsqueda/paginación cliente y fallback para modales sin Bootstrap JS -->
 <script>
   // Búsqueda + paginación cliente para el listado de participantes del taller
   (function(){

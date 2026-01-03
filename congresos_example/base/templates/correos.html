@@ -1,4 +1,11 @@
 <!doctype html>
+<!--
+  Página "Correos permitidos" (SAEC)
+  Propósito: administrar dominios de correo aceptados por evento y congreso.
+  - Lista, búsqueda, orden y paginación de dominios por congreso.
+  - Acciones: agregar, actualizar y eliminar dominios (con confirmación).
+  - Incluye selector de congreso, mensajes de sistema y footer global.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -91,9 +98,11 @@
   </style>
 </head>
 <body>
+  <!-- Sidebar global de navegación -->
   {% include 'partials/sidebar.html' %}
 
   <div class="main">
+    <!-- Topbar global con acciones de sesión -->
     {% include 'partials/topbar.html' %}
 
     <section class="hero-banner">
@@ -103,6 +112,7 @@
       </div>
     </section>
 
+    <!-- Mensajes de sistema tras operaciones (alta/edición/borrado) -->
     {% if messages %}
       <div class="mt-3">
         {% for message in messages %}
@@ -119,6 +129,7 @@
         <div class="card-body">
           <div class="table-controls">
             <div class="controls-left">
+              <!-- Selector de evento/congreso (recarga por GET) -->
               <form method="get" id="congresoForm" style="display:flex; align-items:center; gap:10px;">
                 <label for="congresoSelect">Evento y Congreso:</label>
                 <select id="congresoSelect" name="c" onchange="document.getElementById('congresoForm').submit()">
@@ -127,6 +138,7 @@
                   {% endfor %}
                 </select>
               </form>
+              <!-- Selector de número de registros por página -->
               <div style="display:flex; align-items:center; gap:10px; margin-left:16px;">
                 <label for="entriesSelect">Mostrar</label>
                 <select id="entriesSelect">
@@ -139,11 +151,13 @@
               </div>
             </div>
             <div class="controls-right">
+              <!-- Búsqueda simple por texto en la tabla -->
               <label for="tableSearch">Buscar:</label>
               <input id="tableSearch" type="text" placeholder="Buscar..." />
             </div>
           </div>
 
+          <!-- Tabla de dominios con acciones de editar/eliminar -->
           <table class="data" id="correosTable">
             <thead>
               <tr>
@@ -157,6 +171,7 @@
                   <tr>
                     <td>{{ d.domain }}</td>
                     <td>
+                      <!-- Editar por GET y eliminar por POST con confirmación -->
                       <a class="action-btn" title="Editar" href="{% url 'correos' %}?c={{ congreso.id }}&edit={{ d.id }}"><i class="bi bi-pencil"></i></a>
                       <form method="post" style="display:inline-block" onsubmit="return confirm('¿Eliminar dominio?');">
                         {% csrf_token %}
@@ -169,12 +184,14 @@
                   </tr>
                 {% endfor %}
               {% else %}
+                <!-- Estado vacío cuando no hay dominios definidos -->
                 <tr>
                   <td colspan="2" style="text-align:center; color:#64748b; padding:26px;">No hay dominios registrados para este evento y congreso.</td>
                 </tr>
               {% endif %}
             </tbody>
           </table>
+          <!-- Pie de tabla: información de rango y paginación -->
           <div class="table-footer">
             <div id="correosInfo" class="text-secondary small"></div>
             <nav aria-label="Paginación de dominios">
@@ -186,6 +203,7 @@
 
       <div class="table-card" style="margin-top:20px;">
         <div class="card-header">
+          <!-- Encabezado del panel de creación/edición de dominio -->
           {% if edit_domain %}
             <span class="es-blue">Actualizar dominio</span>
           {% else %}
@@ -193,6 +211,7 @@
           {% endif %}
         </div>
         <div class="card-body" style="padding:16px; background:#fff;">
+          <!-- Formulario para actualizar un dominio existente -->
           {% if edit_domain %}
           <form method="post" class="row g-3">
             {% csrf_token %}
@@ -208,6 +227,7 @@
               <a class="btn btn-light" href="{% url 'correos' %}?c={{ congreso.id }}">Cancelar</a>
             </div>
           </form>
+          <!-- Formulario para agregar un nuevo dominio -->
           {% else %}
           <form method="post" class="row g-3">
             {% csrf_token %}
@@ -227,10 +247,12 @@
 
       
     </div>
+    <!-- Footer global -->
     {% include 'partials/footer.html' %}
   </div>
 
   <script>
+    // JS: sidebar/menu de usuario + tabla con búsqueda/paginación/orden
     (function(){
       var btn = document.getElementById('btnBurger');
       if(btn){ btn.addEventListener('click', function(){ document.body.classList.toggle('sidebar-collapsed'); }); }
@@ -246,7 +268,7 @@
         userMenu.addEventListener('click', function(e){ e.stopPropagation(); });
       }
 
-    // Búsqueda + paginación simple en cliente (estilo DataTables)
+    // Búsqueda + paginación + orden en cliente (estilo DataTables)
     (function initTablePaging(){
       var search = document.getElementById('tableSearch');
       var select = document.getElementById('entriesSelect');
@@ -354,7 +376,7 @@
       }
       if(search){ search.addEventListener('input', function(){ currentPage = 1; update(); }); }
 
-      // Sort headers with indicators (skip Accion)
+      // Orden por encabezado con indicadores (omitir columna Accion)
       var ths = table.querySelectorAll('thead th');
       ths.forEach(function(th, idx){
         if(th.classList.contains('col-actions')) return;

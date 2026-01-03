@@ -1,12 +1,26 @@
+<!--
+  IMPORTANTE: Página "introduccion.html"
+  Propósito: Portada de introducción de SAEC (misión, visión, objetivo y valores)
+  con una llamada a la acción para ir a "Eventos y Congresos".
+  Notas:
+  - Usa fondo con imagen + gradientes y un efecto de parallax suave en scroll.
+  - No modifica estado de sesión; es informativa y de navegación inicial.
+  - Mantener solo comentarios/legibilidad; sin cambios funcionales.
+-->
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Introducción - SAEC</title>
   {% load static %}
+  {# Recursos UI: Bootstrap y fuente Inter #}
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
   <style>
+    /*
+      Variables y estilos globales de la portada.
+      Incluyen el fondo compuesto (imagen + gradientes), tarjetas y CTA animada.
+    */
     :root{
       --bg-1:#0ea5e9; /* sky-500 */
       --bg-2:#3b82f6; /* blue-500 */
@@ -69,6 +83,7 @@
   </style>
 </head>
 <body>
+  {# Hero superior con título, lema y divisor ondulado #}
   <header class="hero">
     <h1>Sistema de Administración de Eventos y Congresos</h1>
     <p style="font-style:italic;">“Organiza más, preocúpate menos.”</p>
@@ -76,6 +91,7 @@
   </header>
 
   <main class="sections">
+    {# Tarjetas de Misión / Visión / Objetivo #}
     <div class="grid">
       <section class="card">
         <div class="badge">Misión</div>
@@ -94,6 +110,7 @@
       </section>
     </div>
 
+    {# Tarjetas informativas adicionales: Quiénes Somos y Valores #}
     <div class="grid" style="margin-top:18px;">
       <section class="card" style="grid-column:1/-1;">
         <div class="badge">Quiénes Somos</div>
@@ -115,6 +132,7 @@
       </section>
     </div>
 
+    {# CTA central: lleva a la sección de Eventos y Congresos (home_congresos) #}
     <div class="cta">
       <a href="{% url 'home_congresos' %}" title="Administrar eventos">
         <img src="{% static 'base/img/SAEC.png' %}?v=2" alt="SAEC">
@@ -123,8 +141,10 @@
     </div>
   </main>
 
+  {# Pie de página simple con año actual #}
   <footer>&copy; {% now "Y" %} SAEC</footer>
 </body>
+{# Script del efecto parallax en el fondo (no invasivo) #}
 <script>
   // Parallax suave: mueve el fondo al desplazarse
   (function(){

@@ -1,9 +1,22 @@
+<!--
+  IMPORTANTE: Página "logo.html"
+  Propósito: Subir/actualizar el logotipo del congreso actual.
+  Aquí se muestra:
+  - Encabezado/hero con título "Logo".
+  - Mensajes de operación mapeados a clases de Bootstrap.
+  - Vista previa del logo existente (si `congreso.logo` está definido).
+  - Formulario para cargar una nueva imagen (multipart + CSRF), limitado a `image/*`.
+  Notas:
+  - Reutiliza estilos compartidos del módulo de congreso y los componentes de sidebar/topbar/footer.
+  - Los comentarios agregados son solo documentativos; no cambian el comportamiento.
+-->
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Logo del congreso - SAEC</title>
   {% load static %}
+  {# Recursos UI: Bootstrap, Icons, fuentes y estilos compartidos del módulo #}
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,9 +24,11 @@
   {% include '_congreso_base_styles.html' %}
 </head>
 <body>
+  {# Navegación lateral y barra superior compartidas #}
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
     {% include 'partials/congreso_topbar.html' %}
+    {# Hero/encabezado de la sección Logo #}
     <section class="hero-banner">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-center mb-2">
@@ -26,18 +41,21 @@
       <div class="panel">
         <div class="panel-header"><span class="panel-title-blue">Editar Logo</span></div>
         <div class="panel-body">
+          {# Mensajes flash: mapea tags a alert-* (danger para 'error') #}
           {% if messages %}
             {% for m in messages %}
               <div class="alert alert-{% if 'error' in m.tags %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>
             {% endfor %}
           {% endif %}
 
+          {# Vista previa del logo actual, si existe en el congreso #}
           {% if congreso.logo %}
             <div class="mb-3">
               <img src="{{ congreso.logo.url }}" alt="{{ congreso.name }}" style="max-width:100%; height:auto;" />
             </div>
           {% endif %}
 
+          {# Formulario multipart para subir imagen del logo (solo tipos de imagen) #}
           <form method="post" enctype="multipart/form-data" class="mt-2">
             {% csrf_token %}
             <input type="file" name="logo" accept="image/*" />
@@ -48,6 +66,7 @@
         </div>
       </div>
     </div>
+    {# Pie de página compartido #}
     {% include 'partials/footer.html' %}
   </div>
 </body>

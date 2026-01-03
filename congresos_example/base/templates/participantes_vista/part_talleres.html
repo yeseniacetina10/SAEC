@@ -1,4 +1,31 @@
 <!doctype html>
+<!--
+  Plantilla: part_talleres.html
+
+  Resumen general:
+  - Página de catálogo para que un participante explore los talleres del
+    congreso y acceda al detalle para inscribirse.
+  - Muestra avisos según estado del usuario (aprobación de membresía,
+    límite de inscripciones alcanzado o restantes) y una grilla de tarjetas
+    con información clave (imagen, título, instructor, lugar/horario, primera
+    línea de descripción, ocupación y disponibilidad).
+  - El ícono de acceso al detalle respeta las restricciones: si el participante
+    no está aprobado o alcanzó su máximo, se deshabilita.
+  - Diseño responsive con Bootstrap 5 y estilos propios.
+
+  Contexto esperado (variables de plantilla):
+  - `talleres`: lista de talleres disponibles.
+  - `approved`: si la membresía del participante está aprobada.
+  - `max_talleres_por_participante`: máximo de inscripciones permitidas.
+  - `inscritos_count_talleres`: inscripciones actuales del participante.
+  - Cada `t` de `talleres` expone: `image`, `title`, `instructor`, `lugar`,
+    `description`, `inscritos_count`, `cupo_maximo`.
+
+  Flujo principal:
+  1) Renderizar avisos según máximos y aprobación.
+  2) Listar tarjetas con metadatos y estado (disponible / no disponible).
+  3) Permitir acceso al detalle para inscripción (habilitado/deshabilitado según reglas).
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -8,6 +35,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    /* Estilos base del catálogo de talleres */
     body{margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;background:#f8fafc;}
   .hero-cover{background:url('{% static "base/img/bloggrid-heading-bg.jpg" %}') center/cover no-repeat; min-height:220px; display:flex; align-items:center; justify-content:center;}
   .hero-cover h1{color:#fff;font-size:2.4rem;font-weight:800;letter-spacing:.6px;margin:36px 0;text-shadow:0 2px 8px rgba(0,0,0,.35);} 
@@ -32,11 +60,13 @@
   </style>
   </head>
   <body>
+    <!-- Topbar del participante (navegación principal específica) -->
     {% include 'partials/participante_topbar.html' %}
     <header class="hero-cover">
       <h1>TALLERES</h1>
     </header>
     <main class="page-wrap">
+      <!-- Avisos de estado: máximo alcanzado, inscripciones restantes y membresía -->
       {% if max_talleres_por_participante and inscritos_count_talleres >= max_talleres_por_participante %}
         <div class="warning-box">Ya alcanzaste el máximo de {{ max_talleres_por_participante }} talleres permitidos en este congreso.</div>
       {% endif %}
@@ -49,14 +79,16 @@
           {% endif %}
         {% endwith %}
       {% endif %}
-      {# Se elimina el listado de "Mis talleres inscritos" aquí; se mostrará solo en Inicio con despliegue #}
+      {# Nota: el listado "Mis talleres inscritos" se muestra en Inicio, no aquí #}
       {% if not approved %}
         <div class="warning-box">Tu membresía aún no está aprobada o fue rechazada. Puedes explorar el catálogo, pero no podrás inscribirte.</div>
       {% endif %}
+      <!-- Grid de tarjetas de talleres -->
       <div class="container-fluid px-0 cards-wrap">
         <div class="row g-4">
           {% for t in talleres %}
             <div class="col-12 col-md-6 col-xl-4">
+              <!-- Tarjeta individual de taller -->
               <article class="work-card">
                 {% if t.image %}
                   <img class="work-thumb" src="{{ t.image.url }}" alt="{{ t.title }}">
@@ -65,6 +97,7 @@
                 {% endif %}
                 <h2 class="work-title">{{ t.title }}</h2>
                 <div class="work-meta">
+                  <!-- Metadatos: instructor, lugar/horario y primera línea de descripción -->
                   <div><strong>Instructor:</strong> {% if t.instructor %}{{ t.instructor.get_full_name|default:t.instructor.username }}{% else %}—{% endif %}</div>
                   {% if t.lugar %}<div><strong>Lugar y Horario:</strong> {{ t.lugar }}</div>{% endif %}
                   {% if t.description %}<div class="desc-line">{{ t.description|first_line }}</div>{% endif %}
@@ -72,12 +105,14 @@
                 <div class="work-divider"></div>
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                   <div class="stat">
+                    <!-- Ocupación: participantes actuales y cupo máximo si existe -->
                     {% if t.cupo_maximo %}
                       {{ t.inscritos_count|default:0 }} participantes de {{ t.cupo_maximo }}
                     {% else %}
                       {{ t.inscritos_count|default:0 }} participantes
                     {% endif %}
                   </div>
+                  <!-- Disponibilidad del taller: badge dinámico -->
                   {% if t.cupo_maximo and t.inscritos_count|default:0 >= t.cupo_maximo %}
                     <span class="status-badge" style="background:#ef4444;">No Disponible</span>
                   {% else %}
@@ -85,6 +120,7 @@
                   {% endif %}
                 </div>
                 <div class="mt-2">
+                  <!-- Acceso al detalle/inscripción: habilitado si aprobado y bajo el máximo -->
                   {% with maxv=max_talleres_por_participante cnt=inscritos_count_talleres %}
                   {% if not approved %}
                   <a class="icon-enroll disabled" tabindex="-1" aria-disabled="true" aria-label="Ver e inscribirme" title="Ver e inscribirme">
@@ -105,12 +141,14 @@
             </div>
           {% empty %}
             <div class="col-12">
+              <!-- Estado vacío: sin talleres publicados -->
               <div class="warning-box">Aún no hay talleres publicados para este congreso.</div>
             </div>
           {% endfor %}
         </div>
       </div>
     </main>
+    <!-- Pie de página del participante -->
     {% include 'partials/footer_participante.html' %}
   </body>
   </html>

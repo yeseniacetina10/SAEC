@@ -1,4 +1,14 @@
 <!doctype html>
+<!--
+  Página "Inicio" (Home) de SAEC
+  Propósito: servir como portada pública mostrando los congresos/eventos
+  disponibles, con acceso al login de cada uno y un footer con regreso
+  a la introducción.
+  - Encabezado (hero) con imagen de fondo y logotipos.
+  - Grid de tarjetas de congresos con imagen o icono y enlace a login.
+  - Estado vacío informativo cuando no existen congresos.
+  - Footer con botón azul para volver a la introducción.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -8,7 +18,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <style>
+    /* Layout base: tipografía, fondo y columna principal */
     body{background:#f0f3f9; font-family:'Poppins', system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif; min-height:100vh; display:flex; flex-direction:column;}
+    /* Hero con imagen de fondo y título centrado */
     .hero{position:relative; color:#fff; padding:56px 0; text-align:center; 
       background-image:url('{% static "base/img/bloggrid-heading-bg.jpg" %}');
       background-size:cover; background-position:center; background-repeat:no-repeat;}
@@ -19,7 +31,9 @@
     @media (max-width: 1200px){ .hero .hero-title{gap:20px;} }
     @media (max-width: 992px){ .hero .hero-logo{height:120px;} .hero .hero-title{gap:18px; flex-wrap:wrap;} }
     @media (max-width: 576px){ .hero .hero-logo{height:84px;} .hero .hero-title{gap:12px;} }
+    /* Contenedor de tarjetas de congresos */
     .grid{max-width:1200px; margin:40px auto; padding:0 20px;}
+    /* Tarjeta de congreso/evento con imagen o icono */
     .card-evt{background:#fff; border:1px solid #e6ebf2; border-radius:14px; overflow:hidden; box-shadow:0 10px 24px rgba(15,23,42,.06); transition:transform .2s ease, box-shadow .2s ease; cursor:pointer;}
     .card-evt:hover{transform:translateY(-4px); box-shadow:0 14px 34px rgba(15,23,42,.12);}
     .card-evt .imgbox{width:100%; height:260px; background:#fff; display:flex; align-items:center; justify-content:center;}
@@ -27,7 +41,9 @@
   .card-evt .body{padding:18px 20px;}
   .card-evt .title{font-size:1.1rem; font-weight:700; color:#0f172a; margin:0; transition: color .15s ease, text-shadow .2s ease;}
   .card-evt:hover .title{ color:#f59e0b; text-shadow:0 0 10px rgba(245,158,11,.45); }
+    /* Contenido principal para empujar footer al final */
     .page-content{flex:1 0 auto;}
+    /* Footer oscuro con acción primaria de regreso a introducción */
     .footer-bar{background:#0b1220; color:#d1d5db; padding:14px 12px; text-align:center; font-size:.95rem; margin-top:auto; position:relative;}
     /* Botón en el footer con estilo azul y efecto glow */
     .footer-actions{position:absolute; left:12px; top:50%; transform:translateY(-50%); display:flex; gap:8px;}
@@ -38,6 +54,7 @@
 </head>
 <body>
   <div class="page-content">
+  <!-- Hero: encabezado visual con logotipos y título del sistema -->
   <section class="hero">
     <div class="hero-title">
       <img class="hero-logo" src="{% static 'base/img/SAEC.png' %}?v=2" alt="SAEC"/>
@@ -46,11 +63,13 @@
     </div>
   </section>
 
+  <!-- Grid de congresos/eventos: cada tarjeta enlaza al login del congreso -->
   <div class="grid">
     <div class="row g-4">
       {% for c in congresos %}
       <div class="col-12 col-md-6 col-lg-4">
-  <a href="{% url 'login' %}?c={{ c.id }}" class="text-decoration-none" style="color:inherit;">
+        <!-- Tarjeta: si hay logo se muestra, si no aparece un icono -->
+        <a href="{% url 'login' %}?c={{ c.id }}" class="text-decoration-none" style="color:inherit;">
           <div class="card-evt">
             <div class="imgbox">
               {% if c.logo %}
@@ -66,6 +85,7 @@
         </a>
       </div>
       {% empty %}
+        <!-- Estado vacío si no existen congresos aún -->
         <div class="col-12">
           <div class="alert alert-info">No hay congresos aún. Crea el primero desde el administrador.</div>
         </div>
@@ -73,6 +93,7 @@
     </div>
   </div>
   </div>
+  <!-- Footer con acción para regresar a la introducción -->
   <footer class="footer-bar">
     <div class="footer-actions">
       <a href="{% url 'home' %}" class="btn-intro" aria-label="Regresar a introducción" title="Regresar a introducción">

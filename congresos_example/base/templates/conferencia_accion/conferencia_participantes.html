@@ -1,12 +1,43 @@
 <!doctype html>
 <html lang="es">
-<head>
+<!--
+  ===============================================================
+  Resumen general: conferencia_accion/conferencia_participantes.html
+  ===============================================================
+  Propósito:
+  - Gestión de participantes de una conferencia: listar, buscar, paginar,
+    inscribir nuevos participantes (modal) y remover inscripciones.
+
+  Datos esperados en contexto:
+  - `congreso`: objeto del congreso (usado en URLs y textos).
+  - `conferencia`: objeto con `title`, `image` (opcional).
+  - `inscripciones`: lista de inscripciones (cada una con `user`, `performance_level`).
+  - `extra_fields`: lista de campos extra a mostrar como columnas dinámicas.
+  - `extra_values_by_user`: dict { user_id: { ef.id: valor } } para columnas extra.
+  - `eligibles`: opciones para inscribir (no inscritos aún en esta conferencia).
+  - `membership_by_user`: dict { user_id: membership_id } para link de edición.
+  - `is_admin`: booleano que habilita/deshabilita acciones (editar/eliminar).
+  - `messages`: alertas de éxito/error/advertencia/infos.
+
+  Interacciones clave:
+  - Botón "Inscribir" abre modal con formulario POST + CSRF para agregar.
+  - Acciones por fila: editar datos del participante (si hay `membership_id`)
+    y eliminar inscripción con confirmación y CSRF.
+  - Controles cliente: búsqueda y paginación (tamaño persistido en localStorage).
+  - Accesos rápidos: exportar reporte e imprimir lista (en nueva pestaña).
+
+  Notas de implementación:
+  - No se cambia la lógica, solo documentación con comentarios HTML.
+  - Fallback JS incluido para modales si Bootstrap JS no está disponible.
+-->
+<!doctype html>
   <meta charset="utf-8">
   <title>Participantes de la conferencia - SAEC</title>
   {% load static %}
   {% load extra_filters %}
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Dependencias base y estilos compartidos del sitio -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
@@ -19,10 +50,12 @@
 <body>
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
+  <!-- Layout de congreso: navegación lateral y barra superior -->
     {% include 'partials/congreso_topbar.html' %}
 
     <section class="hero-banner">
       <div class="container-fluid px-0">
+    <!-- Hero con información visual de la conferencia y acciones rápidas -->
         <div class="d-flex align-items-start justify-content-between">
           <div class="d-flex align-items-center flex-grow-1">
             {% if conferencia.image %}
@@ -33,14 +66,17 @@
           <div class="d-grid gap-2" style="min-width:220px;">
               <button type="button" class="btn btn-success btn-sm w-100" data-bs-toggle="modal" data-bs-target="#inscribirModal" aria-label="Inscribir" title="Inscribir">
               <i class="bi bi-person-plus"></i>
+              <!-- Abrir modal de inscripción -->
               <span class="visually-hidden">Inscribir</span>
             </button>
               <a href="{% url 'conferencia_export' congreso.id conferencia.id %}" class="btn btn-primary btn-sm w-100" aria-label="Reporte" title="Reporte">
               <i class="bi bi-download"></i>
+              <!-- Exportar reporte de participantes -->
               <span class="visually-hidden"></span>
             </a>
               <a href="{% url 'conferencia_participantes_print' congreso.id conferencia.id %}" target="_blank" rel="noopener" class="btn btn-dark btn-sm w-100" aria-label="Imprimir" title="Imprimir">
               <i class="bi bi-printer"></i>
+              <!-- Abrir vista de impresión en nueva pestaña -->
               <span class="visually-hidden">Imprimir</span>
             </a>
           </div>
@@ -50,6 +86,7 @@
 
     {% if messages %}
       <div class="container-fluid px-0">
+    <!-- Mensajes de estado (success/error/warning/info) -->
         {% for m in messages %}
           {% if 'success' in m.tags %}
             <div class="alert alert-success">{{ m }}</div>
@@ -67,6 +104,7 @@
     <!-- Modal Inscribir Participante -->
     <div class="modal fade" id="inscribirModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog">
+    <!-- Formulario con CSRF para agregar una inscripción; lista solo elegibles -->
         <div class="modal-content">
           <div class="modal-header"><h5 class="modal-title">Inscribir participante</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
           <form method="post" action="{% url 'conferencia_participantes' congreso.id conferencia.id %}">
@@ -98,6 +136,7 @@
         <div class="panel-body">
           <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
             <div class="d-flex align-items-center gap-2">
+          <!-- Controles de listado: tamaño de página y buscador en cliente -->
               <label class="form-label m-0">Mostrar</label>
               <select id="entriesSelectConferencia" class="form-select form-select-sm" style="width:auto;">
                 <option value="10">10</option>
@@ -114,6 +153,7 @@
           {% if inscripciones %}
             <div class="table-responsive">
               <table id="conferenciaTable" class="table table-striped align-middle">
+            <!-- Tabla de participantes con columnas extra dinámicas y acciones -->
                 <thead>
                   <tr>
                     <th>Nombre</th>
@@ -139,17 +179,20 @@
                       <td class="text-end">
                         <form method="post" style="display:inline-flex;align-items:center;gap:6px;">
                           {% csrf_token %}
+                        <!-- Acciones por fila: editar (si hay membership) y eliminar. CSRF incluido -->
                           <input type="hidden" name="action" value="remove" />
                           <input type="hidden" name="insc_id" value="{{ ins.id }}" />
                           {% with mem_id=membership_by_user|get_item:ins.user.id %}
                             {% if mem_id %}
                               <a href="{% url 'usuario_editar_participante' congreso.id mem_id %}?next={{ request.get_full_path|urlencode }}" class="action-btn" title="Editar" aria-label="Editar" {% if not is_admin %}style="pointer-events:none;opacity:.55;"{% endif %}>
                                 <i class="bi bi-pencil"></i>
+                              <!-- Enlace para editar datos del participante; restringido si no es admin -->
                               </a>
                             {% endif %}
                           {% endwith %}
                           <button type="button" class="action-btn" title="Eliminar" aria-label="Eliminar" onclick="if(confirm('¿Quitar participante de esta conferencia?')){ this.form.submit(); }" {% if not is_admin %}disabled{% endif %}>
                             <i class="bi bi-trash"></i>
+                          <!-- Botón de eliminación protegido por confirm y permiso admin -->
                           </button>
                         </form>
                       </td>
@@ -160,20 +203,24 @@
             </div>
             <div class="d-flex align-items-center justify-content-between mt-2">
               <div id="conferenciaInfo" class="small text-muted"></div>
+            <!-- Pie de listado con info de paginación y paginador -->
               <ul id="conferenciaPager" class="pagination pagination-sm m-0"></ul>
             </div>
           {% else %}
             <div class="empty">Aún no hay participantes registrados para esta conferencia en "{{ congreso.name }}".</div>
           {% endif %}
+            <!-- Estado vacío cuando no hay inscripciones -->
         </div>
       </div>
     </div>
     {% include 'partials/footer.html' %}
   </div>
+    <!-- Pie de página común -->
 </body>
 </html>
 <script>
   // Búsqueda + paginación cliente para el listado de participantes de la conferencia
+<!-- Script: búsqueda y paginación en cliente para la tabla de participantes -->
   (function(){
     var search = document.getElementById('tableSearchConferencia');
     var select = document.getElementById('entriesSelectConferencia');
@@ -223,6 +270,7 @@
   // Fallback para abrir/cerrar modales cuando Bootstrap JS no está cargado
   (function(){
     function hasBootstrap(){ return typeof bootstrap !== 'undefined' && bootstrap.Modal; }
+<!-- Script: fallback manual para modales si Bootstrap JS no está disponible -->
     if (hasBootstrap()) return;
     var triggers = document.querySelectorAll('[data-bs-toggle="modal"][data-bs-target]');
     if(!triggers.length) return;

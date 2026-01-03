@@ -1,4 +1,37 @@
 <!doctype html>
+<!--
+  Plantilla: part_concurso_inscribir.html
+
+  Resumen general:
+  - Página de detalle para inscripción a un Concurso (individual o grupal).
+  - Muestra hero con título, tarjeta con imagen, metadatos (cupos/equipos),
+    acciones contextuales para inscribirse/desinscribirse, y tabs de
+    "Descripción" y "Participantes".
+  - En concursos grupales, permite crear un equipo vía modal con selección de
+    integrantes, validando que no se repitan; se aplica fallback si Bootstrap
+    JS no está presente.
+  - Usa Bootstrap 5, Bootstrap Icons y estilos compartidos del congreso.
+
+  Contexto esperado (desde la vista/controlador):
+  - `concurso`: objeto del concurso (type, title, image, instructor, lugar,
+    numero_equipos, max_por_equipo, description, inscripciones).
+  - `approved`: bandera de membresía aprobada para permitir inscripción.
+  - `ya_inscrito`: si el usuario ya está inscrito en el concurso.
+  - `reached_max_concursos`: si el usuario alcanzó su límite de inscripciones.
+  - `capacidad` e `inscritos`: números para cupo actual (individual/grupal).
+  - `equipos_inscritos`: contador para concursos grupales.
+  - `team_slots`, `equipo_participantes`: slots y opciones para crear equipo.
+  - `required_integrantes_adicionales`: mínimo requerido adicional (0, validación sólo de unicidad).
+  - `extra_fields`, `participants_rows`, `teams_rows`, `orphan_rows`: datos para tabla de participantes.
+  - `prev_concurso`, `next_concurso`: navegación entre concursos.
+
+  Flujo principal:
+  1) Mostrar metadatos y estado de cupos/equipos según `concurso.type`.
+  2) Renderizar botón/estado de inscripción según reglas de capacidad, aprobado y máximos.
+  3) Tabs: "Descripción" y "Participantes" con indicador animado.
+  4) En grupal: modal para crear equipo, validación de integrantes únicos y fallback sin Bootstrap.
+  5) Navegación a concurso anterior/siguiente.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -9,6 +42,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
   <style>
+    /* Estilos base y layout del detalle de concurso */
     body{margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;background:#f1f5f9;overflow:auto;}
     .hero{background:linear-gradient(rgba(11,94,215,.82),rgba(11,94,215,.82)), url('{% static "base/img/bloggrid-heading-bg.jpg" %}') center/cover no-repeat;padding:46px 30px;text-align:center;}
     .hero h1{color:#fff;font-size:2.2rem;font-weight:800;letter-spacing:.5px;margin:0;}
@@ -53,6 +87,7 @@
     .nav-step{font-weight:700;border-radius:999px;padding:10px 16px;}
   </style>
   <script>
+    // Tabs: alterna entre Descripción y Participantes con clases y display
     document.addEventListener('DOMContentLoaded', function(){
       const btnDesc = document.getElementById('btn-desc');
       const btnList = document.getElementById('btn-list');
@@ -109,21 +144,26 @@
   </script>
 </head>
 <body>
+  <!-- Topbar del participante: navegación superior específica -->
   {% include 'partials/participante_topbar.html' %}
+  <!-- Hero con título de sección -->
   <header class="hero">
     <h1>CONCURSO</h1>
   </header>
   <main class="wrap">
+    <!-- Tarjeta principal del concurso: título, imagen y contenido -->
     <article class="card-main">
       <div class="content">
         <h2 class="title">{{ concurso.title }}</h2>
       </div>
+      <!-- Imagen del concurso o fallback por defecto -->
       {% if concurso.image %}
         <img class="banner-img" src="{{ concurso.image.url }}" alt="{{ concurso.title }}">
       {% else %}
         <img class="banner-img" src="{% static 'base/img/bloggrid-heading-bg.jpg' %}" alt="{{ concurso.title }}">
       {% endif %}
       <div class="content">
+        <!-- Metadatos (cupos/equipos) y acciones de inscripción según estado -->
         <div class="meta-row">
           <div class="meta">
             {% if concurso.type == 'individual' %}
@@ -135,6 +175,7 @@
           </div>
           <div>
             {% if ya_inscrito %}
+              <!-- Estado: ya inscrito / opción de desinscribirse -->
               <span class="btn btn-success disabled" aria-disabled="true">Ya inscrito en este concurso</span>
               <form method="post" style="display:inline; margin-left:8px;">
                 {% csrf_token %}
@@ -142,26 +183,33 @@
                 <button type="submit" class="btn btn-outline-danger">Desinscribirme</button>
               </form>
             {% elif reached_max_concursos %}
+              <!-- Límite de concursos alcanzado -->
               <span class="btn btn-secondary disabled" aria-disabled="true">Has alcanzado tu máximo de concursos</span>
             {% elif not approved %}
+              <!-- Membresía no aprobada: no permite inscribirse -->
               <span class="btn btn-secondary disabled" aria-disabled="true">Inscribirme</span>
             {% elif concurso.type == 'individual' and capacidad and inscritos|default:0 >= capacidad %}
+              <!-- Cupo lleno (individual) -->
               <span class="btn btn-secondary disabled" aria-disabled="true">Cupo lleno</span>
             {% elif concurso.type == 'grupal' and capacidad and inscritos|default:0 >= capacidad %}
+              <!-- Cupo lleno (grupal) -->
               <span class="btn btn-secondary disabled" aria-disabled="true">Cupo lleno</span>
             {% else %}
               {% if concurso.type == 'individual' %}
+                <!-- Inscribir individual: submit directo -->
                 <form method="post" style="display:inline;">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="enroll_concurso" />
                   <button type="submit" class="btn btn-primary">Inscribirme</button>
                 </form>
               {% else %}
+                <!-- Inscribir grupal: abre modal para creación de equipo -->
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#teamModal">Inscribirse</button>
               {% endif %}
             {% endif %}
           </div>
         </div>
+        <!-- Detalles del concurso: instructor, lugar/horario y cupo/equipos -->
         <div class="details-grid">
           <div class="det-col">
             <div class="det-label">Instructor:</div>
@@ -192,13 +240,16 @@
             </div>
           </div>
         </div>
+        <!-- Tabs de contenido: descripción y participantes -->
         <div class="tabs-row">
           <div class="btn-group" role="group">
             <button id="btn-desc" class="btn btn-tabs active" type="button"><i class="bi bi-journal-bookmark-fill"></i> Descripción</button>
             <button id="btn-list" class="btn btn-tabs" type="button"><i class="bi bi-people-fill"></i> Participantes</button>
           </div>
         </div>
+        <!-- Descripción del concurso -->
         <div id="sec-desc" class="description-body">{{ concurso.description|default:"Sin descripción"|safe }}</div>
+        <!-- Listado de participantes (grupal vs individual) -->
         <div id="sec-list" class="description-body" style="display:none;">
           <div class="participants-strip{% if not concurso.inscripciones.count %} empty{% endif %}">
             <div class="ps-title"><span class="ps-dash">–</span> Participantes inscritos</div>
@@ -210,6 +261,7 @@
           </div>
           {% if concurso.type == 'grupal' %}
             {% if teams_rows %}
+              <!-- Equipos registrados con integrantes y campos extra -->
               {% for t in teams_rows %}
                 <div class="mt-3 p-3" style="border:1px solid #e2e8f0;border-radius:10px;">
                   <h6 class="m-0 mb-2">Equipo: {{ t.equipo.nombre }}</h6>
@@ -239,6 +291,7 @@
                   </div>
                 </div>
               {% endfor %}
+              <!-- Participantes sin equipo, si aplica -->
               {% if orphan_rows %}
                 <div class="mt-3 p-3" style="border:1px dashed #e2e8f0;border-radius:10px;">
                   <h6 class="m-0 mb-2">Sin equipo</h6>
@@ -273,6 +326,7 @@
             {% endif %}
           {% else %}
             {% if participantes_rows %}
+              <!-- Participantes individuales registrados con campos extra -->
               <div class="table-responsive mt-3">
                 <table class="table table-striped align-middle">
                   <thead>
@@ -304,6 +358,7 @@
             {% endif %}
           {% endif %}
         </div>
+        <!-- Navegación entre concursos anterior/siguiente -->
         <div class="nav-steps">
           <div>
             {% if prev_concurso %}
@@ -321,6 +376,7 @@
           </div>
         </div>
       </div>
+      <!-- Modal de inscripción de equipo (solo concursos grupales, si procede) -->
       {% if concurso.type == 'grupal' and approved and not ya_inscrito and not reached_max_concursos %}
         {% if capacidad and inscritos|default:0 >= capacidad %}
           {# Capacidad llena: no mostrar modal de inscripción #}
@@ -443,6 +499,7 @@
       {% endif %}
     </article>
   </main>
+  <!-- Pie de página del participante -->
   {% include 'partials/footer_participante.html' %}
 </body>
 </html>

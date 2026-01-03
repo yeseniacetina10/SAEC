@@ -1,4 +1,33 @@
 <!doctype html>
+<!--
+  Plantilla: part_conferencias.html
+
+  Resumen general:
+  - Página de catálogo para que un participante explore las conferencias del
+    congreso y acceda a su detalle para inscribirse.
+  - Muestra avisos según el estado del usuario (aprobación de membresía,
+    límite de inscripciones alcanzado o restantes) y una grilla de tarjetas
+    con datos clave (imagen, título, ponente, lugar/horario, primera línea de
+    descripción, ocupación y disponibilidad).
+  - El ícono de acceso al detalle respeta las restricciones: si el
+    participante no está aprobado o alcanzó su máximo de inscripciones, se
+    deshabilita.
+  - Diseño responsive con Bootstrap 5 y estilos propios; ajusta el layout
+    para que una sola tarjeta no se vea estirada.
+
+  Contexto esperado (variables de plantilla):
+  - `conferencias`: lista de conferencias disponibles en el congreso.
+  - `approved`: si la membresía del participante está aprobada.
+  - `max_conferencias_por_participante`: máximo de inscripciones permitidas.
+  - `inscritos_count_conferencias`: inscripciones actuales del participante.
+  - Cada `f` de `conferencias` expone: `image`, `title`, `instructor`, `lugar`,
+    `description`, `inscritos_count`, `cupo_maximo`.
+
+  Flujo principal:
+  1) Renderizar avisos según máximos y aprobación.
+  2) Listar tarjetas de conferencias con metadatos y estado (disponible / no disponible).
+  3) Permitir acceso al detalle para inscripción (habilitado/deshabilitado según reglas).
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -8,6 +37,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    /* Estilos base del catálogo de conferencias */
     body{margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;background:#f8fafc;}
   .hero-cover{background:url('{% static "base/img/bloggrid-heading-bg.jpg" %}') center/cover no-repeat; min-height:220px; display:flex; align-items:center; justify-content:center;}
   .hero-cover h1{color:#fff;font-size:2.4rem;font-weight:800;letter-spacing:.6px;margin:36px 0;text-shadow:0 2px 8px rgba(0,0,0,.35);} 
@@ -36,11 +66,13 @@
   </style>
 </head>
 <body>
+  <!-- Topbar del participante (navegación principal específica) -->
   {% include 'partials/participante_topbar.html' %}
   <header class="hero-cover">
     <h1>CONFERENCIAS</h1>
   </header>
   <main class="page-wrap">
+    <!-- Avisos de estado: máximo alcanzado, inscripciones restantes y membresía -->
     {% if max_conferencias_por_participante and inscritos_count_conferencias >= max_conferencias_por_participante %}
       <div class="warning-box">Ya alcanzaste el máximo de {{ max_conferencias_por_participante }} conferencias permitidas en este congreso.</div>
     {% endif %}
@@ -53,14 +85,16 @@
         {% endif %}
       {% endwith %}
     {% endif %}
-    {# Se elimina el listado de "Mis conferencias inscritas" aquí; se mostrará solo en Inicio con despliegue #}
+    {# Nota: el listado "Mis conferencias inscritas" se muestra en Inicio, no aquí #}
     {% if not approved %}
       <div class="warning-box">Tu membresía aún no está aprobada o fue rechazada. Puedes explorar el catálogo, pero no podrás inscribirte.</div>
     {% endif %}
+    <!-- Grid de tarjetas de conferencias (con ajuste para un solo elemento) -->
     <div class="container-fluid px-0 cards-wrap{% if conferencias|length == 1 %} single{% endif %}">
       <div class="row g-4">
         {% for f in conferencias %}
           <div class="col-12 col-md-6 col-xl-4">
+            <!-- Tarjeta individual de conferencia -->
             <article class="work-card">
               {% if f.image %}
                 <img class="work-thumb" src="{{ f.image.url }}" alt="{{ f.title }}">
@@ -69,6 +103,7 @@
               {% endif %}
               <h2 class="work-title">{{ f.title }}</h2>
               <div class="work-meta">
+                <!-- Metadatos: ponente, lugar/horario y primera línea de descripción -->
                 <div><strong>Ponente:</strong> {% if f.instructor %}{{ f.instructor.get_full_name|default:f.instructor.username }}{% else %}—{% endif %}</div>
                 {% if f.lugar %}<div><strong>Lugar y Horario:</strong> {{ f.lugar }}</div>{% endif %}
                 {% if f.description %}<div class="desc-line">{{ f.description|first_line }}</div>{% endif %}
@@ -76,8 +111,10 @@
               <div class="work-divider"></div>
               <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <div class="stat">
+                  <!-- Ocupación: participantes actuales y cupo máximo -->
                   {{ f.inscritos_count|default:0 }} participantes{% if f.cupo_maximo %} de {{ f.cupo_maximo }}{% endif %}
                 </div>
+                <!-- Disponibilidad dinámica según cupo -->
                 {% if f.cupo_maximo and f.inscritos_count|default:0 >= f.cupo_maximo %}
                   <span class="status-badge" style="background:#ef4444;">No Disponible</span>
                 {% else %}
@@ -85,6 +122,7 @@
                 {% endif %}
               </div>
               <div class="mt-2">
+                <!-- Acceso al detalle/inscripción: habilitado si aprobado y con cupo disponible -->
                 {% with maxv=max_conferencias_por_participante cnt=inscritos_count_conferencias %}
                   {% if not approved %}
                     <a class="icon-enroll disabled" tabindex="-1" aria-disabled="true" aria-label="Ver e inscribirme" title="Ver e inscribirme">
@@ -104,11 +142,13 @@
             </article>
           </div>
         {% empty %}
+          <!-- Estado vacío: sin conferencias publicadas -->
           <div class="col-12"><div class="warning-box">Aún no hay conferencias publicadas para este congreso.</div></div>
         {% endfor %}
       </div>
     </div>
   </main>
+  <!-- Pie de página del participante -->
   {% include 'partials/footer_participante.html' %}
 </body>
 </html>

@@ -1,3 +1,29 @@
+"""
+Vistas principales de SAEC para congresos, participantes, instructores y admins.
+
+Resumen de responsabilidades:
+- Autenticación y registro: login, registro por rol, logout y recuperación de contraseña.
+- Control de acceso por rol y por congreso: helpers y decoradores que restringen
+    vistas (admins del congreso, grupo administradores con "scope", instructores y
+    participantes). Mantiene el congreso activo en sesión para cada rol.
+- Área de Participantes: landings y vistas para explorar/inscribirse en talleres,
+    concursos y conferencias, con conteos y límites por congreso.
+- Área de Instructores: panel y vistas propietarias para gestionar sus recursos
+    (talleres/concursos/conferencias) y ver participantes inscritos.
+- Área de Congreso/Admin: placeholders y utilidades para listar recursos,
+    exportar a Excel y configurar campos extra por congreso.
+- Exportación XLSX: utilidades para construir libros con resumen y participantes,
+    y empaquetar una respuesta HTTP descargable.
+
+Patrones y notas:
+- Mensajes Django: se usan tags (success, error, warning, info) y tags
+    adicionales como "concurso" para filtrar en plantillas.
+- Seguridad: verifica membresías y scopes; bloquea rutas sensibles a roles no
+    autorizados; sanitiza HTML a texto al exportar; usa CSRF en formularios.
+- Sesión: persiste congreso activo por rol (instructor/participante) para
+    mantener contexto en navegación.
+"""
+
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -52,6 +78,8 @@ try:
 except Exception:  # openpyxl está en requirements.txt; si falla, manejaremos en runtime
     Workbook = None
     Alignment = Border = Side = Font = None
+    # Fallback en tiempo de ejecución: las vistas que intenten exportar
+    # devolverán un 500 informando que openpyxl no está disponible.
 
 def _xlsx_border_thin():
     if not Side or not Border:
@@ -331,6 +359,14 @@ def introduccion_view(request):
 # LOGIN
 # -------------------
 def login_view(request):
+    """Autenticación multi-rol con contexto de congreso.
+
+        - Administradores (incluye grupo con scope): validación de congreso asignado.
+        - Instructores: requiere al menos un congreso aprobado; fija "instructor_active_congreso_id".
+        - Participantes: permite login aun sin aprobación; fija "participant_active_congreso_id" y
+            mantiene el congreso más reciente o el elegido.
+        - Otros roles: flujo estándar a "inicio".
+    """
     # Obtener congreso seleccionado por query (?c=ID), formulario o sesión (persistido por middleware)
     congreso_id = request.GET.get("c") or request.POST.get("c") or request.session.get("congreso_id")
     selected_congreso = None
@@ -448,6 +484,14 @@ def login_view(request):
 # REGISTRO
 # -------------------
 def registro_view(request):
+    """Registro con validaciones por congreso y creación de membresía.
+
+        - Valida formato de correo, dominios permitidos del congreso y contraseña.
+        - Aplica campos extra dinámicos (por rol y alcance) con posibles restricciones de unicidad.
+        - Reutiliza cuenta existente si coincide el correo y la contraseña; si no, crea usuario nuevo.
+        - Crea una membresía en estado "pending" para el congreso elegido, y
+            guarda valores de campos extra asociados.
+    """
     # Congreso seleccionado para mostrar logo en registro (query, form o sesión)
     congreso_id = request.GET.get("c") or request.POST.get("c") or request.session.get("congreso_id")
     selected_congreso = None
@@ -705,6 +749,12 @@ def registro_view(request):
 
 @login_required
 def campos_view(request):
+    """Gestión de campos extra por congreso.
+
+    - Determina el rol para la UI del panel.
+    - Permite crear/editar/borrar campos extra asociados a un congreso, con orden y "code" únicos.
+    - Soporta filtros por rol (participante/instructor) y atributos (requerido, activo, valor único).
+    """
     # Redirigir a admins de congresos con scope al panel del congreso
     scoped = _get_scoped_congreso_for_group_admin(request.user)
     if scoped:
@@ -3640,7 +3690,8 @@ def usuario_editar_instructores_view(request, congreso_id: int, membership_id: i
         ap_paterno = parts[0]
         ap_materno = " ".join(parts[1:]) if len(parts) > 1 else ""
     ctx = {"rol": rol, "congreso": congreso, "membership": membership, "extra_fields": extra_fields, "extra_values": extra_values, "ap_paterno": ap_paterno, "ap_materno": ap_materno}
-    return render(request, "usuarios_accion/editar_participantes.html", ctx)
+    # Render con nombre corregido: alias 'editar_instructor.html' incluye la plantilla original.
+    return render(request, "usuarios_accion/editar_instructor.html", ctx)
 
 
 

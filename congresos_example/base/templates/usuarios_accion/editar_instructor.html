@@ -1,0 +1,196 @@
+<!doctype html>
+<!--
+     Plantilla: editar_instructor.html
+
+     Resumen general:
+     - Esta página permite editar los datos de un instructor (usuario + membresía en el congreso).
+     - Muestra campos para nombre, apellidos separados (paterno/materno), correo y una contraseña opcional.
+     - Si la contraseña se deja vacía, no se modifica; si se introduce, se valida y se actualiza.
+     - Los apellidos se combinan en `last_name` al enviar el formulario para mantener compatibilidad con el backend.
+     - Si existen `extra_fields` (campos dinámicos de registro/perfil visibles para instructores), se renderizan con su valor (`extra_values`).
+     - Incluye componentes de layout reutilizables: `congreso_sidebar` y `congreso_topbar`, además del `footer`.
+     - Usa Bootstrap 5 y Bootstrap Icons para estilos y el botón azul de mostrar/ocultar contraseña.
+
+     Contexto esperado (desde la vista):
+     - `congreso`: instancia del congreso actual (para navegación y permisos).
+     - `membership`: membresía del usuario con rol "instructor" (incluye `membership.user`).
+     - `extra_fields`: lista de campos adicionales configurados para instructores.
+     - `extra_values`: mapa {field_id -> valor} para prellenar los campos dinámicos.
+     - `ap_paterno` / `ap_materno`: apellidos separados derivados de `user.last_name` para edición.
+
+     Flujo principal:
+     1) El usuario edita los datos y envía el formulario.
+     2) En el submit, un script compone `last_name` con los apellidos separados.
+     3) El backend valida correo, dominio y contraseña, actualiza `User` y campos extra, y redirige a la lista de instructores.
+     4) El botón con ícono de ojo permite alternar visibilidad de la contraseña (texto/password) sin recargar.
+-->
+<html lang="es">
+<head>
+     <meta charset="utf-8">
+     <title>Editar instructor - SAEC</title>
+     {% load static extra_filters %}
+     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+     {% include '_congreso_base_styles.html' %}
+     <style>
+          .form-card{ background:#fff; border:1px solid #e6ebf2; border-radius:12px; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:18px; }
+          .page-header-card{ background:#fff; border:1px solid #e6ebf2; border-radius:12px; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:22px 24px; margin-bottom:16px; }
+          .page-title{ margin:0; font-size:1.8rem; font-weight:700; color:#0b1730; }
+          .form-label{ font-weight:600; color:#0b1730; display:block; margin-bottom:.375rem; }
+     </style>
+     </head>
+<body>
+     <!-- Sidebar del congreso: navegación lateral y accesos rápidos -->
+     {% include 'partials/congreso_sidebar.html' %}
+     <div class="main">
+          <!-- Barra superior del congreso (título, acciones de sesión, etc.) -->
+          {% include 'partials/congreso_topbar.html' %}
+
+          <div class="container-fluid px-0">
+               <!-- Encabezado de página -->
+               <div class="page-header-card">
+                    <h1 class="page-title">Editar Instructor</h1>
+               </div>
+
+               <!-- Formulario de edición de instructor: datos del usuario y campos dinámicos -->
+               <form class="form-card" method="post">
+                    {% csrf_token %}
+                    <!-- `hidden_last_name`: el script compone apellidos y los guarda aquí para el backend -->
+                    <input type="hidden" name="last_name" id="hidden_last_name" value="{{ membership.user.last_name }}" />
+                    {% if messages %}
+                         {% for m in messages %}
+                              <div class="alert alert-{% if 'error' in m.tags %}danger{% elif 'warning' in m.tags %}warning{% elif 'info' in m.tags %}info{% else %}success{% endif %}">{{ m }}</div>
+                         {% endfor %}
+                    {% endif %}
+
+                    <div class="row g-3">
+                         <!-- Nombre y apellidos (se combinan en last_name al enviar) -->
+                         <div class="col-md-6">
+                              <label class="form-label">Nombre</label>
+                              <input class="form-control" type="text" name="first_name" value="{{ membership.user.first_name }}" />
+                         </div>
+                         <div class="col-md-3">
+                              <label class="form-label">Apellido paterno</label>
+                              <input class="form-control" type="text" name="apellido_paterno" value="{{ ap_paterno }}" />
+                         </div>
+                         <div class="col-md-3">
+                              <label class="form-label">Apellido materno</label>
+                              <input class="form-control" type="text" name="apellido_materno" value="{{ ap_materno }}" />
+                         </div>
+                         <!-- Correo (se valida y puede actualizar username) -->
+                         <div class="col-md-6">
+                              <label class="form-label">Correo</label>
+                              <input class="form-control" type="email" name="email" value="{{ membership.user.email }}" />
+                         </div>
+                         <!-- Contraseña opcional: botón azul para mostrar/ocultar -->
+                         <div class="col-md-6">
+                              <label class="form-label">Contraseña (dejar vacío para no cambiar)</label>
+                              <div class="input-group">
+                                   <input id="passwordInputInstr" class="form-control" type="password" name="password" minlength="8" maxlength="16" />
+                                   <button class="btn btn-primary" type="button" id="togglePasswordInstr" aria-label="Mostrar u ocultar contraseña">
+                                        <i class="bi bi-eye-slash"></i>
+                                   </button>
+                              </div>
+                         </div>
+                    </div>
+
+                    {% if extra_fields %}
+                    <!-- Bloque de información adicional: renderiza `extra_fields` con sus valores -->
+                    <div class="mt-3"><strong>Información adicional</strong></div>
+                    <div class="row g-3">
+                         {% for f in extra_fields %}
+                              <div class="col-md-6">
+                                   <label class="form-label">{{ f.name }}{% if not f.required %} (opcional){% endif %}</label>
+                                   {% with val=extra_values|get_item:f.id %}
+                                        {% if f.field_type == 'text' %}
+                                             <input class="form-control" type="text" name="extra_{{ f.id }}" value="{{ val }}" {% if f.required %}required{% endif %}>
+                                        {% elif f.field_type == 'email' %}
+                                             <input class="form-control" type="email" name="extra_{{ f.id }}" value="{{ val }}" {% if f.required %}required{% endif %}>
+                                        {% elif f.field_type == 'number' %}
+                                             <input class="form-control" type="number" name="extra_{{ f.id }}" value="{{ val }}" {% if f.required %}required{% endif %}>
+                                        {% elif f.field_type == 'date' %}
+                                             <input class="form-control" type="date" name="extra_{{ f.id }}" value="{{ val }}" {% if f.required %}required{% endif %}>
+                                        {% elif f.field_type == 'boolean' %}
+                                             <div class="form-check">
+                                                  <input class="form-check-input" type="checkbox" id="extra_{{ f.id }}" name="extra_{{ f.id }}" {% if val %}checked{% endif %} {% if f.required %}required{% endif %}>
+                                                  <label class="form-check-label" for="extra_{{ f.id }}">Sí</label>
+                                             </div>
+                                        {% elif f.field_type == 'select' %}
+                                             <select class="form-select" name="extra_{{ f.id }}" {% if f.required %}required{% endif %}>
+                                                  <option value="">Selecciona una opción</option>
+                                                  {% for opt in f.get_choices %}
+                                                       <option value="{{ opt }}" {% if opt == val %}selected{% endif %}>{{ opt }}</option>
+                                                  {% endfor %}
+                                             </select>
+                                        {% else %}
+                                             <input class="form-control" type="text" name="extra_{{ f.id }}" value="{{ val }}" {% if f.required %}required{% endif %}>
+                                        {% endif %}
+                                   {% endwith %}
+                              </div>
+                         {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Acciones: regresar a lista de instructores y guardar cambios -->
+                    <div class="d-flex gap-2 mt-3">
+                         <a class="btn btn-light" href="{% url 'instructores' congreso.id %}">Cancelar</a>
+                         <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Guardar cambios</button>
+                    </div>
+               </form>
+          </div>
+          <!-- Pie de página reutilizable -->
+          {% include 'partials/footer.html' %}
+     </div>
+     <script>
+          // Script complementario:
+          // - Compone `last_name` con los apellidos separados al enviar.
+          // - Alterna visibilidad de la contraseña cambiando type y el icono del botón.
+          (function(){
+               // Compose hidden last_name from apellido fields on submit for backend compatibility
+               const form = document.querySelector('form.form-card');
+               if(form){
+                    form.addEventListener('submit', function(){
+                         var apPat = (form.querySelector('input[name="apellido_paterno"]')?.value || '').trim();
+                         var apMat = (form.querySelector('input[name="apellido_materno"]')?.value || '').trim();
+                         var combined = (apPat + ' ' + apMat).trim();
+                         var hidden = form.querySelector('#hidden_last_name');
+                         if(hidden){ hidden.value = combined; }
+                    });
+               }
+               const input = document.getElementById('passwordInputInstr');
+               const btn = document.getElementById('togglePasswordInstr');
+               if (input && btn) {
+                    btn.addEventListener('click', function(){
+                         const wasPwd = input.type === 'password';
+                         input.type = wasPwd ? 'text' : 'password';
+                         const isPwdNow = input.type === 'password';
+                         const icon = btn.querySelector('i');
+                         if (icon) {
+                              if (isPwdNow) {
+                                   icon.classList.add('bi-eye-slash');
+                                   icon.classList.remove('bi-eye');
+                              } else {
+                                   icon.classList.add('bi-eye');
+                                   icon.classList.remove('bi-eye-slash');
+                              }
+                         }
+                    });
+                    // Ensure initial icon matches initial state
+                    const icon = btn.querySelector('i');
+                    if (icon) {
+                         const isPwd = input.type === 'password';
+                         if (isPwd) {
+                              icon.classList.add('bi-eye-slash');
+                              icon.classList.remove('bi-eye');
+                         } else {
+                              icon.classList.add('bi-eye');
+                              icon.classList.remove('bi-eye-slash');
+                         }
+                    }
+               }
+          })();
+     </script>
+</body>
+</html>

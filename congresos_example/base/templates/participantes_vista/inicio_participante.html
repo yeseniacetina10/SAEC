@@ -1,4 +1,31 @@
 <!doctype html>
+<!--
+  Plantilla: inicio_participante.html
+
+  Resumen general:
+  - Página de inicio para usuarios con rol participante dentro del congreso activo.
+  - Muestra el nombre del usuario, el nombre del congreso y el estado de membresía
+    (pending/rejected/approved). Si está pendiente, se muestra un aviso sutil.
+  - Presenta tres tarjetas de acceso a recursos: Taller, Concurso y Conferencia.
+    Cada tarjeta refleja estado visual según `approved` y si el usuario está inscrito
+    (`*_insc`), con acciones para explorar o ver inscritos.
+  - Usa Bootstrap 5 y Bootstrap Icons, e incluye estilos propios con animaciones
+    (flotación suave del ícono) y consideraciones de accesibilidad (`prefers-reduced-motion`).
+
+  Contexto esperado (desde la vista/controlador):
+  - `congreso`: objeto del congreso actual (`name`).
+  - `membership_status` y `membership_status_label`: estado de la membresía del usuario.
+  - `approved`: booleano que habilita acciones (explorar) cuando la membresía está aprobada.
+  - `talleres_inscritos`, `concursos_inscritos`, `conferencias_inscritas`: listas del usuario.
+  - `taller_insc`, `concurso_insc`, `conferencia_insc`: banderas para mostrar estado "inscrito".
+  - `talleres_url`, `concursos_url`, `conferencias_url`: rutas para explorar recursos.
+
+  Flujo principal:
+  1) Mostrar encabezado con nombre del usuario y del congreso, y estado de membresía.
+  2) Renderizar tarjetas de Taller/Concurso/Conferencia con íconos, descripción y acciones.
+  3) Si inscrito, mostrar lista colapsable de elementos inscritos con enlaces.
+  4) Si no inscrito, proveer botón "Explorar" (deshabilitado si no `approved`).
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -8,6 +35,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    /* Estilos base y layout del encabezado */
     body { margin:0; font-family:'Inter', Arial, Helvetica, sans-serif; background:#f8fafc; }
     .nav-main { display:flex; gap:46px; justify-content:center; padding:22px 40px 4px; position:sticky; top:0; background:#f8fafc; z-index:20; }
     .nav-main a { text-decoration:none; font-weight:600; color:#1e293b; position:relative; padding:6px 2px 14px; font-size:0.95rem; }
@@ -16,6 +44,7 @@
     .hero h1 { font-size:2.6rem; font-weight:800; letter-spacing:.5px; margin:0; color:#0b5ed7; }
     .hero .sub { font-weight:600; letter-spacing:.3px; margin-top:10px; color:#1e293b; font-size:1rem; }
     .hero .divider { width:140px; height:4px; background:#0b5ed7; border-radius:6px; margin:24px auto 0; }
+    /* Grid de recursos y estados de tarjeta (active/inactive/enrolled) */
     .grid-recursos { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:50px; max-width:1200px; margin:70px auto 120px; padding:0 50px; }
   .card-r { text-align:center; transition: transform .3s ease-out; }
   .card-r .icon-wrap { height:150px; display:flex; align-items:center; justify-content:center; }
@@ -71,8 +100,10 @@
   </style>
 </head>
 <body>
+  <!-- Topbar del participante: navegación superior específica -->
   {% include 'partials/participante_topbar.html' %}
 
+  <!-- Encabezado principal: nombre del usuario, congreso y estado de membresía -->
   <header class="hero">
     {# Mostrar nombre completo del participante. Django User solo tiene first_name y last_name; si last_name incluye ambos apellidos se mostrará completo. #}
     <h1>
@@ -92,6 +123,7 @@
     {% endif %}
   </header>
 
+    <!-- Mensajes del sistema (errores/avisos/info/éxitos) -->
     {% if messages %}
       <div class="container" style="max-width:980px;">
         {% for m in messages %}
@@ -100,6 +132,7 @@
       </div>
     {% endif %}
 
+  <!-- Tarjetas de recursos: Taller, Concurso y Conferencia -->
   <section class="grid-recursos">
     <!-- Taller -->
     <div class="card-r taller {% if approved %}active{% else %}inactive{% endif %} {% if taller_insc %}enrolled{% endif %}">
@@ -121,6 +154,7 @@
       </div>
       <h3>TALLER</h3>
       {% if taller_insc %}
+        <!-- Lista colapsable de talleres en los que ya está inscrito -->
         <div class="small fw-semibold enrolled-title">
           <a class="text-primary text-decoration-underline" data-bs-toggle="collapse" href="#talleresInscritosLista" role="button" aria-expanded="false" aria-controls="talleresInscritosLista">{{ talleres_inscritos|length }} inscritos</a>
         </div>
@@ -141,6 +175,7 @@
       {% else %}
         <p class="desc">Aún no te has inscrito en ningún taller</p>
         <div class="mt-3">
+          <!-- Botón para explorar talleres. Se deshabilita si no está aprobado -->
           <a class="btn btn-explorar {% if not approved %}disabled{% endif %}" {% if approved %}href="{{ talleres_url }}"{% else %}tabindex="-1" aria-disabled="true"{% endif %}>Explorar Talleres</a>
         </div>
       {% endif %}
@@ -303,7 +338,9 @@
     </div>
   </section>
 
+  <!-- Pie de página del participante -->
   {% include 'partials/footer_participante.html' %}
+  <!-- Bootstrap JS para comportamientos interactivos comunes -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

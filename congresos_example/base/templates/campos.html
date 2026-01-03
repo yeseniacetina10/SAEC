@@ -1,4 +1,12 @@
 <!doctype html>
+<!--
+  Página "Campos" (SAEC)
+  Propósito: administrar campos personalizados de registro por evento y congreso.
+  - Permite listar, buscar, paginar y ordenar los campos requeridos.
+  - Ofrece formularios para crear y actualizar campos (texto/lista), con flags
+    de visibilidad por rol, requerido, activo e irrepetible.
+  - Integra el layout con sidebar/topbar.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -83,17 +91,21 @@
   </style>
 </head>
 <body>
+  <!-- Sidebar global de la aplicación (navegación principal) -->
   {% include 'partials/sidebar.html' %}
   <div class="main">
+    <!-- Topbar global con acciones y sesión de usuario -->
     {% include 'partials/topbar.html' %}
 
     <section class="hero-banner">
+      <!-- Encabezado visual de la sección: título y descripción -->
       <div>
         <h1 class="hero-title">Campos personalizados de registro</h1>
         <div class="hero-subtitle">Crea campos adicionales que se solicitarán al registrarse en un evento y congreso.</div>
       </div>
     </section>
 
+    <!-- Mensajes del sistema (éxito, advertencia, error) tras acciones -->
     {% if messages %}
       <div class="mt-3">
         {% for message in messages %}
@@ -103,10 +115,12 @@
     {% endif %}
 
     <div class="table-card" style="margin-top:20px;">
+      <!-- Tarjeta de listado y herramientas (filtros, búsqueda, paginación) -->
       <div class="card-header"><span class="es-blue">Campos requeridos por evento y congreso</span></div>
       <div class="card-body">
         <div class="table-controls">
           <div class="controls-left">
+            <!-- Selector de evento/congreso (recarga por GET) -->
             <form method="get" id="congresoForm" style="display:flex; align-items:center; gap:10px;">
               <label for="congresoSelect">Evento y Congreso:</label>
               <select id="congresoSelect" name="c" onchange="document.getElementById('congresoForm').submit()">
@@ -116,6 +130,7 @@
               </select>
             </form>
             <div style="display:flex; align-items:center; gap:10px; margin-left:16px;">
+              <!-- Selector de número de registros por página -->
               <label for="entriesSelect">Mostrar</label>
               <select id="entriesSelect">
                 <option value="10" selected>10</option>
@@ -127,11 +142,13 @@
             </div>
           </div>
           <div class="controls-right">
+            <!-- Búsqueda simple sobre el contenido de la tabla -->
             <label for="tableSearch">Buscar:</label>
             <input id="tableSearch" type="text" placeholder="Buscar..." />
           </div>
         </div>
 
+        <!-- Tabla de campos requeridos con acciones de editar/eliminar -->
         <table class="data" id="camposTable">
           <thead>
             <tr>
@@ -153,6 +170,7 @@
                   <td>{{ f.active|yesno:"Sí,No" }}</td>
                   <td>{{ f.unique_value|yesno:"Sí,No" }}</td>
                   <td>
+                    <!-- Acción de editar por GET y eliminar por POST con confirmación -->
                     <a class="action-btn" title="Editar" href="{% url 'campos' %}?c={{ congreso.id }}&edit={{ f.id }}"><i class="bi bi-pencil"></i></a>
                     <form method="post" style="display:inline-block" onsubmit="return confirm('¿Eliminar campo?');">
                       {% csrf_token %}
@@ -165,12 +183,14 @@
                 </tr>
               {% endfor %}
             {% else %}
+              <!-- Estado vacío cuando no hay campos definidos -->
               <tr>
                 <td colspan="6" style="text-align:center; color:#64748b; padding:26px;">No hay campos requeridos definidos para este evento y congreso.</td>
               </tr>
             {% endif %}
           </tbody>
         </table>
+        <!-- Pie de tabla: información y paginación -->
         <div class="table-footer">
           <div id="camposInfo" class="text-secondary small"></div>
           <nav aria-label="Paginación de campos">
@@ -182,6 +202,7 @@
 
     <div class="table-card" style="margin-top:20px;">
       <div class="card-header">
+        <!-- Encabezado del panel de creación/edición del campo -->
         {% if edit_field %}
           <span class="es-blue">Actualizar campo requerido</span>
         {% else %}
@@ -189,6 +210,7 @@
         {% endif %}
       </div>
       <div class="card-body" style="padding:16px; background:#fff;">
+        <!-- Formulario de edición: actualiza atributos del campo existente -->
         {% if edit_field %}
         <form method="post" class="row g-3">
           {% csrf_token %}
@@ -243,6 +265,7 @@
           </div>
         </form>
         {% else %}
+        <!-- Formulario de alta: añade un nuevo campo requerido -->
         <form method="post" class="row g-3">
           {% csrf_token %}
           <input type="hidden" name="action" value="add_field" />
@@ -297,10 +320,12 @@
       </div>
     </div>
 
+    <!-- Footer global -->
     {% include 'partials/footer.html' %}
   </div>
 
   <script>
+    // JS: manejo de sidebar, menú de usuario y tabla con búsqueda/paginación/orden
     (function(){
       var btn = document.getElementById('btnBurger');
       if(btn){ btn.addEventListener('click', function(){ document.body.classList.toggle('sidebar-collapsed'); }); }
@@ -316,7 +341,7 @@
         userMenu.addEventListener('click', function(e){ e.stopPropagation(); });
       }
 
-      // Mostrar/ocultar opciones según tipo de campo
+      // Mostrar/ocultar opciones según tipo de campo (texto vs lista)
       var typeEdit = document.getElementById('typeSelect');
       var choicesEdit = document.getElementById('choicesRowEdit');
       if(typeEdit && choicesEdit){
@@ -332,7 +357,7 @@
         });
       }
 
-      // Búsqueda + paginación simple en cliente (igual a correos)
+      // Tabla: búsqueda + paginación + orden en cliente (igual a correos)
       (function initTablePaging(){
         var search = document.getElementById('tableSearch');
         var select = document.getElementById('entriesSelect');
@@ -430,7 +455,7 @@
         }
         if(search){ search.addEventListener('input', function(){ currentPage = 1; update(); }); }
 
-        // Sortable headers with indicators (skip Accion column)
+        // Orden por encabezado con indicadores (omitir columna Accion)
         var ths = table.querySelectorAll('thead th');
         ths.forEach(function(th, idx){
           if(th.classList.contains('col-actions')) return;

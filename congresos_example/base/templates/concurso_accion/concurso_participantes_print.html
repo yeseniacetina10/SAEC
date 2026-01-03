@@ -1,9 +1,37 @@
+<!--
+  ===============================================================
+  Resumen general: concurso_accion/concurso_participantes_print.html
+  ===============================================================
+  Propósito:
+  - Vista de impresión/descarga para participantes de un concurso.
+    Soporta concursos individuales y grupales: en grupal imprime por equipo
+    (y opcionalmente "Sin equipo"), y en individual imprime una sola tabla.
+
+  Datos esperados en contexto:
+  - `congreso`: objeto con `logo` y `name` (opcional).
+  - `concurso`: objeto con `title`, `type` ('individual'|'grupal'), `instructor`, `lugar`.
+  - Individual: `inscripciones` y `extra_values_by_user` para columnas extra.
+  - Grupal: `teams_rows`: lista de equipos con `{ equipo, rows, values_ordered }`.
+    Cada `row` incluye `ins` (inscripción) y `values_ordered` para campos extra.
+    `orphan_rows`: filas de participantes sin equipo (opcional).
+  - `extra_fields`: definición de columnas extra; usa filtros `zip_values`/`get_item`.
+
+  Interacciones clave:
+  - Controles de ordenamiento por sección (por equipo, huérfanos, individual).
+  - Botón "Descargar" para exportar; botón "Imprimir" que solicita días y
+    etiquetas y agrega columnas de firmas antes de imprimir; luego limpia.
+
+  Notas de implementación:
+  - Filas llevan atributos `data-*` para ordenamiento con `localeCompare`.
+  - CSS de impresión oculta elementos con `.no-print` y `.hide-print`.
+-->
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Imprimir participantes - {{ concurso.title }}</title>
   {% load static extra_filters %}
+  <!-- Dependencias y estilos; incluye utilidades para impresión -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
   
@@ -21,6 +49,7 @@
   </style>
 </head>
 <body class="container py-3">
+  <!-- Encabezado con branding del congreso y metainformación del concurso -->
   <div class="brand-header">
     {% if congreso.logo %}
       <img src="{{ congreso.logo.url }}" alt="{{ congreso.name }}" />
@@ -43,6 +72,7 @@
   </div>
 
   {% if concurso.type == 'grupal' %}
+    <!-- Controles globales para descarga e impresión en concursos grupales -->
     <div class="controls no-print d-flex align-items-center gap-2">
       <div class="ms-auto d-flex gap-2">
         <a class="btn btn-secondary" href="{% url 'concurso_export' congreso.id concurso.id %}">Descargar</a>
@@ -50,9 +80,11 @@
       </div>
     </div>
 
+    <!-- Tablas por equipo: cada una con su control de ordenamiento -->
     {% if teams_rows %}
       {% for t in teams_rows %}
         <h5 class="mt-4 mb-2">Equipo: {{ t.equipo.nombre }}</h5>
+        <!-- Controles de ordenamiento para esta tabla de equipo -->
         <div class="controls no-print d-flex align-items-center gap-2">
           <label class="form-label mb-0" for="orderByTeam{{ forloop.counter }}">Ordenar por:</label>
           <select id="orderByTeam{{ forloop.counter }}" class="form-select" style="max-width:280px;">
@@ -67,6 +99,7 @@
           </select>
           <button id="orderDirTeam{{ forloop.counter }}" class="btn btn-outline-secondary" type="button" title="Orden ascendente" aria-label="Cambiar orden">↑↓</button>
         </div>
+        <!-- Tabla de un equipo con columnas extra dinámicas y celda de firma -->
         <div class="table-responsive">
           <table class="table table-bordered align-middle team-table" id="tablaTeam{{ forloop.counter }}">
             <thead class="table-light">
@@ -123,6 +156,7 @@
             </tbody>
           </table>
         </div>
+        <!-- Ordenamiento en cliente para la tabla de este equipo -->
         <script>
           (function(){
             const select = document.getElementById('orderByTeam{{ forloop.counter }}');
@@ -153,6 +187,7 @@
       {% endfor %}
     {% endif %}
 
+    <!-- Sección de participantes sin equipo (si aplica) -->
     {% if orphan_rows %}
       <div class="controls no-print d-flex align-items-center gap-2">
         <label class="form-label mb-0" for="orderByOrphans">Ordenar por:</label>
@@ -169,6 +204,7 @@
         <button id="orderDirOrphans" class="btn btn-outline-secondary" type="button" title="Orden ascendente" aria-label="Cambiar orden">↑↓</button>
       </div>
       <h5 class="mt-4 mb-2">Sin equipo</h5>
+      <!-- Tabla de huérfanos con columnas dinámicas -->
       <div class="table-responsive">
         <table class="table table-bordered align-middle" id="tablaOrphans">
           <thead class="table-light">
@@ -222,6 +258,7 @@
           </tbody>
         </table>
       </div>
+      <!-- Ordenamiento en cliente para la tabla de huérfanos -->
       <script>
         (function(){
           const select = document.getElementById('orderByOrphans');
@@ -253,6 +290,7 @@
       <div class="text-muted">Aún no hay participantes registrados para este concurso.</div>
     {% endif %}
   {% else %}
+    <!-- Controles para concursos individuales: ordenar/descargar/imprimir -->
     <div class="controls no-print d-flex align-items-center gap-2">
       <label class="form-label mb-0" for="orderBy">Ordenar por:</label>
       <select id="orderBy" class="form-select" style="max-width:280px;">
@@ -272,6 +310,7 @@
       </div>
     </div>
 
+    <!-- Tabla para concursos individuales con columnas extra dinámicas -->
     <div class="table-responsive">
       <table class="table table-bordered align-middle" id="tabla">
         <thead class="table-light">
@@ -314,6 +353,7 @@
       </table>
     </div>
 
+    <!-- Ordenamiento en cliente para concursos individuales -->
     <script>
       (function(){
         const select = document.getElementById('orderBy');
@@ -343,10 +383,11 @@
   {% endif %}
 
   
+  <!-- Preparación de columnas de firma/fecha y flujo de impresión -->
   <script>
     function prepareSignaturesAndPrint(){
       try{
-        // 1) ¿Cuántos días?
+        // 1) ¿Cuántos días? Solicita número y etiquetas por día.
         const countStr = prompt('¿En cuántos días se va a desarrollar el concurso?', '1');
         if(countStr === null) return;
         const count = Math.max(0, parseInt(countStr||'0', 10));
@@ -360,13 +401,13 @@
         // 2) Preparar todas las tablas (equipos, sin equipo, individual)
         const tables = document.querySelectorAll('table.team-table, #tablaOrphans, #tabla');
 
-        // Ocultamos la firma simple solo durante la impresión
+        // 2a) Ocultar temporalmente la columna única de firma
         const singleHeaders = document.querySelectorAll('th.single-signature');
         const singleCells = document.querySelectorAll('td.single-signature');
         singleHeaders.forEach(h=>h.classList.add('hide-print'));
         singleCells.forEach(td=>td.classList.add('hide-print'));
 
-        // Inyectar columnas dinámicas con los labels y celdas vacías por fila
+        // 2b) Inyectar columnas dinámicas con los labels y celdas vacías por fila
         tables.forEach(table=>{
           const theadRow = table.querySelector('thead tr');
           const injectedHeads = [];

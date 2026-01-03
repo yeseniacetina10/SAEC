@@ -1,4 +1,11 @@
 <!doctype html>
+<!--
+  Página "Editar congreso o evento" (SAEC)
+  Propósito: actualizar los datos de un evento/congreso existente,
+  incluyendo logo, nombre, descripción (CKEditor), responsable, usuario,
+  contraseñas (usuario y acceso del congreso) y límites de inscripciones.
+  - Incluye toggles para mostrar/ocultar contraseñas y menú de usuario.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -63,15 +70,19 @@
   </style>
 </head>
 <body>
+  <!-- Sidebar global -->
   {% include 'partials/sidebar.html' %}
 
   <div class="main">
+    <!-- Topbar global -->
     {% include 'partials/topbar.html' %}
 
     <section class="hero-banner">
+      <!-- Título de sección -->
       <h1 class="hero-title">Editar Evento y Congreso</h1>
     </section>
 
+    <!-- Mensajes del sistema tras acciones de guardado -->
     {% if messages %}
       <div class="mt-3">
         {% for message in messages %}
@@ -81,11 +92,14 @@
     {% endif %}
 
     <div class="table-card">
+      <!-- Encabezado del formulario de edición -->
       <div class="card-header">Información del evento y congreso</div>
       <div class="card-body">
+        <!-- Formulario para actualizar datos del congreso -->
         <form method="post" enctype="multipart/form-data" class="row g-3">
           {% csrf_token %}
 
+          <!-- Logo: muestra el actual si existe, se mantiene si no se cambia -->
           <div class="col-12">
             <label class="form-label" for="logo">Logo (3MB Máximo)</label>
             <input type="file" id="logo" name="logo" accept="image/*" />
@@ -97,17 +111,20 @@
             {% endif %}
           </div>
 
+          <!-- Nombre del evento/congreso -->
           <div class="col-12">
             <label class="form-label" for="nombre_congreso">Nombre</label>
             <input type="text" class="form-control" id="nombre_congreso" name="nombre_congreso" value="{{ nombre_congreso }}" required />
           </div>
 
+          <!-- Descripción con editor enriquecido -->
           <div class="col-12">
             <label class="form-label" for="descripcion">Descripción</label>
             <textarea class="form-control" id="descripcion" name="descripcion" rows="8">{{ descripcion }}</textarea>
             <div class="form-hint">Puedes actualizar los detalles del evento. Este campo acepta formato enriquecido.</div>
           </div>
 
+          <!-- Responsable (encargado) y credenciales -->
           <div class="col-12">
             <label class="form-label" for="nombre_encargado">Nombre</label>
             <input type="text" class="form-control" id="nombre_encargado" name="nombre_encargado" value="{{ nombre_encargado }}" placeholder="Nombre del encargado" />
@@ -118,6 +135,7 @@
             <input type="text" class="form-control" id="username" name="username" value="{{ username }}" placeholder="usuario o correo" />
           </div>
 
+          <!-- Contraseña de usuario (dejar vacío si no cambia) con toggle de visibilidad -->
           <div class="col-12">
             <label class="form-label" for="password">Contraseña</label>
             <div class="input-append">
@@ -129,6 +147,7 @@
             <div class="form-hint mt-1">Si deseas cambiarla, respeta la política: 8-16 caracteres, mayúscula, minúscula y símbolo (.!%&$}).</div>
           </div>
 
+          <!-- Contraseña de acceso al registro (opcional), con toggle y opción de eliminar -->
           <div class="col-12">
             <label class="form-label" for="access_password">Contraseña de acceso del congreso</label>
             <div class="input-append">
@@ -146,6 +165,7 @@
             </div>
           </div>
 
+          <!-- Límites de inscripciones por participante (talleres, conferencias, concursos) -->
           <div class="col-12">
             <hr />
             <h5 class="mt-2">Cantidad de inscripciones por participante (opcional)</h5>
@@ -166,6 +186,7 @@
             <div class="form-hint mt-2">Si defines una cantidad, se interpretará como el número exacto permitido/exigido por participante.</div>
           </div>
 
+          <!-- Acciones: actualizar o cancelar -->
           <div class="col-12">
             <button type="submit" class="btn btn-primary">Actualizar</button>
             <a href="{% url 'congresos_eventos' %}" class="btn btn-outline-secondary ms-2">Cancelar</a>
@@ -173,11 +194,14 @@
         </form>
       </div>
     </div>
+    <!-- Footer global -->
     {% include 'partials/footer.html' %}
   </div>
 
+  <!-- Toolbar de CKEditor para edición enriquecida -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
   <script>
+    // Inicializa el editor enriquecido para la descripción
     function initDescripcionEditarCongreso(){
       const el = document.getElementById('descripcion');
       if(!el) return;
@@ -201,7 +225,7 @@
       }
     })();
 
-    // Toggle de visibilidad de contraseña
+    // Toggle de visibilidad de contraseña (igual a login/perfil)
     document.querySelectorAll('.toggle-visibility').forEach(function(btn){
       btn.addEventListener('click', function(){
         var input = document.querySelector(btn.getAttribute('data-target'));

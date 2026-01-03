@@ -1,4 +1,44 @@
 {% load static %}
+<!--
+  ==========================================
+  Resumen general: ins_concurso.html
+  ==========================================
+  Propósito:
+  - Mostrar a instructores la vista de un concurso existente (modo vista previa)
+    o el flujo de creación de un nuevo concurso (modo creación).
+
+  Modos de operación:
+  - Vista previa: activo cuando existen `concurso` y `not creation_mode`.
+    Incluye encabezado, acciones (editar, eliminar con permisos), switcher para navegar
+    entre concursos, metadatos, pestañas de "Información" y "Participantes" y listados
+    que respetan si el concurso es `individual` o `grupal`.
+  - Creación: activo cuando `creation_mode` o no hay `concurso`. Muestra selector de tipo
+    (individual/grupal), formulario con campos específicos por tipo y editor enriquecido
+    para la descripción (CKEditor).
+
+  Acceso y seguridad:
+  - El botón de eliminar sólo aparece para `superuser`, `congreso.admin_user` o el
+    `instructor` propietario del concurso. Formularios protegidos con CSRF.
+  - Se piden confirmaciones en acciones destructivas (eliminación).
+
+  UI y comportamiento:
+  - Sidebar/topbar de instructor incluidas desde parciales.
+  - Switcher de recursos para saltar entre concursos y crear uno nuevo.
+  - Badges de disponibilidad basados en capacidad vs inscritos.
+  - Pestañas con indicador animado y conmutación accesible entre "Información" y
+    "Participantes".
+  - Listados de participantes con campos extra ordenados.
+
+  Scripts clave:
+  - Inicialización robusta de CKEditor (reintentos si el CDN tarda), usando
+    `initInstructorEditor` cuando está disponible.
+  - Sincronización de campos visibles según el tipo (individual/grupal).
+  - Conmutación de pestañas y un indicador dinámico que se adapta al tamaño.
+
+  Notas de mantenimiento:
+  - Los comentarios señalan reglas de visibilidad, puntos de extensión y expectativas
+    de datos. No alteran el comportamiento; ayudan a futuros cambios y depuración.
+-->
 <!doctype html>
 <html lang="es">
 <head>
@@ -9,15 +49,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
   <link rel="stylesheet" href="{% static 'base/css/instructor.css' %}">
-  {# Carga CKEditor y función initInstructorEditor al inicio para asegurar disponibilidad #}
+  <!-- Carga CKEditor y función initInstructorEditor al inicio para asegurar disponibilidad -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
 </head>
 <body>
+  <!-- Estructura principal de instructor: panel lateral + barra superior -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
     {% include 'partials/instructor_topbar.html' %}
 
-    {# Mensajes específicos de concursos (éxitos) #}
+    <!-- Mensajes específicos de concursos (éxitos) -->
     {% if messages %}
       <div class="container-fluid px-0" style="max-width:1200px;">
         {% for m in messages %}
@@ -29,6 +70,7 @@
     {% endif %}
 
     {% if concurso and not creation_mode %}
+      <!-- Modo vista previa: encabezado con acciones y navegación entre concursos -->
       <div class="container-fluid px-0">
         <section class="hero-banner">
           <div class="hero-row">
@@ -41,7 +83,8 @@
             </div>
             <div class="hero-right">
               <div class="action-grid">
-                  {# Botón verde Agregar eliminado: se usa el botón dentro de la barra switcher #}
+                  <!-- Acciones del concurso: editar, eliminar (con permisos), ver lista -->
+                  <!-- Botón verde Agregar eliminado: se usa el botón dentro de la barra switcher -->
                   <a href="{% url 'ins_concurso_editar' %}?id={{ concurso.id }}" class="btn btn-primary hero-btn-icon" title="Editar concurso" aria-label="Editar concurso"><i class="bi bi-pencil-square"></i></a>
                   {% if request.user.is_superuser or request.user.id == congreso.admin_user_id or request.user.id == concurso.instructor_id %}
                   <form method="post" action="{% url 'ins_concursos' %}" onsubmit="return confirm('¿Eliminar este concurso? Esta acción no se puede deshacer.');" style="margin:0; display:inline-block;">
@@ -58,6 +101,7 @@
             </div>
           </div>
         </section>
+        <!-- Switcher de recursos: navegación entre concursos + acceso rápido a "Agregar" -->
         <div class="resource-switcher" style="margin-left:-40px;margin-right:-40px;width:calc(100% + 80px);">
           <div class="rs-list">
             {% if concursos %}
@@ -76,6 +120,7 @@
             <div class="title-block mt-2">
               <div class="title-inline">
                 <h1 class="page-title mb-2 m-0"><span class="title-text">{{ concurso.title }}</span></h1>
+                <!-- Badge de disponibilidad basado en capacidad máxima vs inscritos -->
                 {% if concurso_capacidad %}
                   {% if concurso_inscritos < concurso_capacidad %}
                     <span class="status-badge" style="background:#22c55e; color:#fff;">Disponible</span>
@@ -89,9 +134,11 @@
             </div>
 
             <div class="card-surface mt-4">
+              <!-- Imagen opcional del concurso -->
               {% if concurso.image %}
                 <img src="{{ concurso.image.url }}" class="taller-image mb-4" alt="{{ concurso.title }}" />
               {% endif %}
+              <!-- Metadatos del concurso: instructor, lugar/horario y capacidad según tipo -->
               <div class="meta-row">
                 <div class="meta-item">
                   <span class="meta-label">Instructor:</span>
@@ -121,6 +168,7 @@
 
               <div class="desc-offset-left">
                 <div class="mb-3">
+                  <!-- Pestañas para alternar entre información y participantes -->
                   <div class="tabs-row">
                     <div class="btn-group" role="group">
                       <button type="button" class="btn btn-tabs active" id="btn-info-concurso"><i class="bi bi-journal-bookmark-fill"></i> Información</button>
@@ -128,9 +176,11 @@
                     </div>
                   </div>
                 </div>
+                <!-- Descripción enriquecida (CKEditor) -->
                 <div id="concurso-info" class="description-body">
                   {{ concurso.description|safe }}
                 </div>
+                <!-- Listado de participantes; cambia estructura según `individual`/`grupal` -->
                 <div id="concurso-alumnos" class="description-body" style="display:none;">
                   <div class="participants-strip{% if not concurso.inscripciones.count %} empty{% endif %}">
                     <div class="ps-title">
@@ -146,6 +196,7 @@
                     </div>
                   </div>
                   {% if concurso.type == 'grupal' %}
+                    <!-- Tabla por equipo: muestra miembros y valores de campos extra -->
                     {% if teams_rows %}
                       {% for t in teams_rows %}
                         <div class="mt-3 p-3" style="border:1px solid #e2e8f0;border-radius:10px;">
@@ -177,6 +228,7 @@
                         </div>
                       {% endfor %}
                     {% endif %}
+                    <!-- Participantes sin equipo: útil para detectar casos pendientes -->
                     {% if orphan_rows %}
                       <div class="mt-3 p-3" style="border:1px dashed #e2e8f0;border-radius:10px;">
                         <h6 class="m-0 mb-2">Sin equipo</h6>
@@ -210,6 +262,7 @@
                       <div class="empty">Aún no hay equipos registrados para este concurso.</div>
                     {% endif %}
                   {% else %}
+                    <!-- Tabla de inscripciones individuales con campos extra -->
                     {% if participantes_rows %}
                       <div class="table-responsive">
                         <table class="table table-striped align-middle">
@@ -246,6 +299,7 @@
         </div>
       </div>
     {% elif creation_mode %}
+      <!-- Modo creación: selector de tipo y formulario con campos por tipo -->
       <div class="container-fluid px-0">
         <section class="hero-banner"><h1 class="page-title">Agregar Concurso</h1></section>
         <div class="type-band">
@@ -264,6 +318,7 @@
           </div>
         </div>
 
+        <!-- Formulario de creación; `fields_individual` y `fields_grupal` se muestran según el tipo -->
         <form id="concurso-form" class="form-card" method="post" enctype="multipart/form-data">
           {% csrf_token %}
           <input type="hidden" name="action" value="create_concurso" />
@@ -318,6 +373,7 @@
         </form>
       </div>
 {% else %}
+  <!-- Fallback de creación: se replica el formulario cuando no hay `concurso` -->
   <div class="container-fluid px-0">
     <section class="hero-banner"><h1 class="page-title">Agregar Concurso</h1></section>
     <form id="concurso-form" class="form-card" method="post" enctype="multipart/form-data">
@@ -373,7 +429,8 @@
     {% include 'partials/footer.html' %}
   </div>
 <script>
-  // Inicialización robusta: reintenta hasta que CKEditor o initInstructorEditor esté disponible
+  // Inicialización robusta del editor: reintenta hasta que CKEditor o
+  // `initInstructorEditor` esté disponible para evitar fallos por carga lenta del CDN.
   function initDescripcionConcurso(){
     const d = document.getElementById('descripcion');
     if(!d) return; // no hay campo en esta vista (modo vista, no creación)
@@ -389,7 +446,7 @@
     setTimeout(initDescripcionConcurso,150);
   }
   document.addEventListener('DOMContentLoaded', function(){
-    // Sincroniza tipo concurso
+    // Sincroniza el conjunto de campos visibles según el tipo seleccionado
     function sync(){
       var ind = document.getElementById('tipo_ind');
       var fInd = document.getElementById('fields_individual');
@@ -403,7 +460,7 @@
     sync();
     initDescripcionConcurso();
   });
-  // Toggle Concurso
+  // Conmutación de pestañas: Información vs Participantes
   (function(){
     const bInfo = document.getElementById('btn-info-concurso');
     const bAlu = document.getElementById('btn-alumnos-concurso');
@@ -420,7 +477,8 @@
       });
     }
   })();
-  // Dynamic tabs indicator (same behavior as ins_taller)
+  // Indicador dinámico de pestañas (similar a ins_taller):
+  // crea una banda que se desplaza y redimensiona bajo el botón activo.
   (function(){
     try {
       const tabsRow = document.querySelector('.tabs-row');

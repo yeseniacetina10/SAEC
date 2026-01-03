@@ -1,11 +1,21 @@
 <!doctype html>
+<!-- IMPORTANTE: Página de registro para congresos/eventos
+     Objetivo: permitir crear una cuenta como Participante o Instructor
+     dentro de un congreso (si está seleccionado) o en general. Incluye
+     selección de rol, validación de contraseña, campos extra por rol y
+     soporte para el parámetro ?c (congreso) en tabs y formulario.
+     Nota: Solo se agregan comentarios para documentación; sin cambios
+     en la lógica o el estilo existente. -->
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <!-- Meta viewport para responsive -->
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Registrarme - Congresos o eventos</title>
+  <!-- Librerías de UI: Bootstrap y Bootstrap Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <!-- Estilos locales de layout (panel izquierdo fijo, derecho con scroll) -->
   <style>
     /* Ocupamos toda la altura y hacemos que solo la columna derecha tenga scroll */
     html,body{height:100%;}
@@ -42,6 +52,7 @@
 </head>
 <body>
   {% load static %}
+  <!-- Panel izquierdo: muestra logo del congreso seleccionado o el logo de SAEC -->
   <div class="left-side">
     {% if selected_congreso and selected_congreso.logo %}
       <img src="{{ selected_congreso.logo.url }}" alt="{{ selected_congreso.name }}" class="logo-img">
@@ -49,40 +60,48 @@
       <img src="{% static 'base/img/SAEC.png' %}?v=2" alt="SAEC" class="logo-img">
     {% endif %}
   </div>
+  <!-- Panel derecho: contiene formulario de registro y navegación -->
   <div class="right-side">
     <div class="form-wrap">
       <h2>Registrarme</h2>
       <p class="small-muted">Rellena los campos para crear una cuenta</p>
 
-      <!-- Tabs originales -->
+      <!-- Tabs de navegación: preservan el parámetro ?c con el id del congreso -->
       <div class="tabs mt-4">
         <a href="{% url 'login' %}{% if selected_congreso %}?c={{ selected_congreso.id }}{% endif %}">Login</a>
         <a class="active" href="{% url 'register' %}{% if selected_congreso %}?c={{ selected_congreso.id }}{% endif %}">Registrarme</a>
       </div>
 
-      <!-- Botones de tipo de usuario -->
+      <!-- Selector de tipo de usuario: fija 'tipo_usuario' (participante/instructor) -->
       <div class="role-buttons">
         <div id="btn-participante" class="role-btn active" onclick="seleccionarTipo('participante')">Participante</div>
         <div id="btn-instructor" class="role-btn" onclick="seleccionarTipo('instructor')">Instructor</div>
       </div>
 
+      <!-- Mensajes flash del servidor mapeados a clases Bootstrap -->
       {% if messages %}
         {% for m in messages %}
           <div class="alert {% if 'error' in m.tags %}alert-danger{% else %}alert-{{ m.tags }}{% endif %}">{{ m }}</div>
         {% endfor %}
       {% endif %}
 
+      <!-- Formulario de registro -->
       <form method="post" action="">
         {% csrf_token %}
+        <!-- Asocia el registro a un congreso específico, si aplica -->
         {% if selected_congreso %}
           <input type="hidden" name="c" value="{{ selected_congreso.id }}" />
         {% endif %}
+        <!-- Campo oculto: mantiene el tipo de usuario seleccionado -->
         <input type="hidden" name="tipo_usuario" id="tipo_usuario" value="{{ post_values.tipo_usuario|default:'participante' }}">
 
+          <!-- Datos personales básicos -->
           <div class="mb-3"><input name="first_name" type="text" class="form-control" placeholder="Nombre(s)" required value="{{ post_values.first_name|default:'' }}"></div>
           <div class="mb-3"><input name="apellido_paterno" type="text" class="form-control" placeholder="Apellido Paterno" required value="{{ post_values.apellido_paterno|default:'' }}"></div>
           <div class="mb-3"><input name="apellido_materno" type="text" class="form-control" placeholder="Apellido Materno" required value="{{ post_values.apellido_materno|default:'' }}"></div>
+        <!-- Correo electrónico del usuario -->
         <div class="mb-3"><input name="email" type="email" class="form-control" placeholder="Correo" required value="{{ post_values.email|default:'' }}"></div>
+        <!-- Contraseña con botón para mostrar/ocultar -->
         <div class="mb-3 position-relative">
           <input id="password" name="password" type="password" class="form-control" placeholder="Contraseña" required minlength="8" maxlength="16" pattern="(?=.{8,16}$)(?=.*[A-Z])(?=.*[a-z])(?=.*[\.!%&\$\}]).+" title="8-16 caracteres, con al menos 1 mayúscula, 1 minúscula y 1 símbolo especial (.!%&$})">
           <button type="button" class="btn btn-primary" 
@@ -91,9 +110,10 @@
             <i class="bi bi-eye-slash"></i>
           </button>
         </div>
+        <!-- Regla de complejidad de contraseña para el usuario -->
         <div class="hint mb-3">La contraseña debe tener 8-16 caracteres e incluir al menos 1 letra mayúscula, 1 letra minúscula y 1 símbolo especial (.!%&$}).</div>
 
-        <!-- Contraseña de acceso del congreso (reemplaza clave de instructor) -->
+        <!-- Contraseña de acceso del congreso (cuando el organizador la define) -->
         <div class="mb-3" id="congreso_password_wrap">
           <div class="position-relative">
             <input id="congreso_password" name="congreso_password" type="password" class="form-control" placeholder="Contraseña de acceso del congreso" value="{{ post_values.congreso_password|default:'' }}">
@@ -105,7 +125,7 @@
           </div>
         </div>
 
-        <!-- Nivel de desempeño (solo participantes) -->
+        <!-- Nivel de desempeño (solo visible para participantes) -->
         <div class="mb-3" id="performance_level_wrap">
           {% if levels %}
             <select name="performance_level_id" class="form-control">
@@ -119,6 +139,7 @@
           {% endif %}
         </div>
 
+        <!-- Campos adicionales dinámicos definidos por el congreso (por rol) -->
         {% if extra_fields %}
         <div class="mb-2"><strong>Información adicional</strong></div>
         {% for f in extra_fields %}
@@ -151,6 +172,7 @@
         {% endfor %}
         {% endif %}
 
+        <!-- Enviar registro -->
         <div class="mb-4">
           <button class="btn btn-light w-100" style="color:#0d6efd; border-radius:8px;">Registrarme</button>
         </div>
@@ -158,7 +180,9 @@
     </div>
   </div>
 
+  <!-- Scripts: control de tipo de usuario, estado inicial y toggle de contraseña -->
   <script>
+    // Cambia entre participante/instructor y muestra/oculta secciones correspondientes
     function seleccionarTipo(tipo) {
       document.getElementById("tipo_usuario").value = tipo;
 
@@ -195,7 +219,7 @@
       });
     }
 
-    // Estado inicial basado en el valor del servidor
+    // Estado inicial del formulario (valor que llega del servidor)
     (function(){
       var initialTipo = "{{ post_values.tipo_usuario|default:'participante' }}";
       if (initialTipo !== 'participante' && initialTipo !== 'instructor') {
@@ -205,6 +229,7 @@
     })();
   </script>
   <script>
+    // Mostrar/ocultar el contenido de un input password y alternar el icono
     function togglePassword(inputId, btn) {
       const input = document.getElementById(inputId);
       const icon = btn.querySelector("i");

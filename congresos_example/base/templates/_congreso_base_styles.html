@@ -1,9 +1,18 @@
 {% comment %}
-Fragmento reutilizable con estilos del layout de congreso.
-Incluir con: {% include '_congreso_base_styles.html' %}
+Fragmento reutilizable de estilos base para páginas de Congreso.
+Propósito: unificar layout visual (sidebar, topbar, hero, paneles) y
+comportamientos visuales comunes (sombra lateral, colapso, submenús).
+Uso recomendado: {% include '_congreso_base_styles.html' %} dentro del <head>.
+Secciones principales que cubre:
+- Layout base (body), Sidebar con colapso, Main con sombra lateral
+- Topbar y botones de acción, Menú de usuario (dropdown)
+- Hero banner de cabecera, Paneles reutilizables
+- Submenús del sidebar con transición
 {% endcomment %}
 <style>
+  /* Layout base (body): tipografía, fondo y contenedor flex */
   body{ margin:0; display:flex; min-height:100vh; font-family:'Inter', Arial, Helvetica, sans-serif; background:#d9e0ea; overflow:hidden; }
+  /* Sidebar (navegación lateral con colapso y efectos de hover/active) */
   .sidebar{ width:260px; flex:0 0 260px; background:#fff; color:#0f172a; display:flex; flex-direction:column; padding:22px 20px; border-right:1px solid #e6ebf2; height:100vh; overflow-y:auto; position:sticky; top:0; transition: flex-basis .22s ease, width .22s ease, padding .22s ease, border-right .22s ease; }
   .sidebar-top { display:flex; align-items:center; justify-content:space-between; padding:4px 2px 14px 2px; }
   .sidebar-top .brand { font-size:1.15rem; font-weight:700; letter-spacing:.5px; color:#0b1730; text-decoration:none; }
@@ -14,12 +23,12 @@ Incluir con: {% include '_congreso_base_styles.html' %}
   .sidebar a:hover, .nav-item:hover{ color:#0b5ed7; background:#eef5ff; box-shadow: inset 0 2px 8px rgba(37,99,235,0.12), 0 1px 6px rgba(37,99,235,0.08); }
   .sidebar a.active{ background:#eaf2ff; color:#2563eb; font-weight:600; }
   .sidebar a.active .bi{ color:#2563eb; }
-
+  /* Contenido principal y sombra lateral (gradiente fijo) */
   .main{ flex:1; background:#e3e7f1; padding:0 40px 40px 40px; position:relative; height:100vh; overflow:auto; -webkit-overflow-scrolling: touch; }
   .main::before{ content:""; position:fixed; top:0; left:260px; height:100vh; width:26px; background: linear-gradient(to right, rgba(15,23,42,0.10) 0%, rgba(15,23,42,0.06) 35%, rgba(15,23,42,0.00) 100%); pointer-events:none; z-index:1; transition: width .22s ease, left .22s ease; }
   body.sidebar-collapsed .main::before{ left:0; width:0; }
   body.sidebar-collapsed .sidebar{ flex-basis:0; width:0; min-width:0; padding:0; border-right:none; overflow:hidden; }
-
+  /* Topbar: barra superior con sombra y separación */
   .topbar{ position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; background:#ffffff; padding:8px 20px; border-bottom:1px solid #e6ebf2; min-height:52px; margin-left:-40px; margin-right:-40px; width:calc(100% + 80px); box-shadow: 0 10px 18px -14px rgba(15,23,42,0.22); }
   .topbar::after{ content:""; position:absolute; left:0; right:0; bottom:-12px; height:12px; background: linear-gradient(to bottom, rgba(15,23,42,0.08), rgba(15,23,42,0.00)); pointer-events:none; }
   .topbar::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:26px; background: linear-gradient(to right, rgba(15,23,42,0.10) 0%, rgba(15,23,42,0.06) 35%, rgba(15,23,42,0.00) 100%); pointer-events:none; }
@@ -40,9 +49,10 @@ Incluir con: {% include '_congreso_base_styles.html' %}
   .user-menu .um-list a:hover{ background:#eef5ff; color:#0b5ed7; }
   .user-menu .um-list a .bi{ color:#64748b; }
 
+  /* Hero banner de cabecera para páginas de congreso */
   .hero-banner{ margin-left:-40px; margin-right:-40px; width:calc(100% + 80px); background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 50%, #5b21b6 100%); color:#fff; min-height:140px; display:flex; align-items:center; padding:24px 40px; }
   .hero-title{ font-family:'Poppins', 'Inter', Arial, Helvetica, sans-serif; font-weight:300; font-size:2rem; margin:0; letter-spacing:.2px; }
-
+  /* Panel reutilizable (contenedor de tarjetas/secciones) */
   .panel{ background:#f7f9fc; border:1px solid #e6ebf2; border-radius:12px; box-shadow: 0 10px 28px rgba(15,23,42,0.06); overflow:hidden; margin-top:24px; }
   .panel-header{ background:#f1f5f9; padding:14px 18px; color:#0b1730; font-weight:700; border-bottom:1px solid #e6ebf2; }
   .panel-title-blue{ color:#2563eb; }

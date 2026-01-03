@@ -1,14 +1,32 @@
+<!--
+  IMPORTANTE: Página "inicio_congreso.html"
+  Propósito: Dashboard de inicio del congreso para administradores/organizadores.
+  Aquí se muestra:
+  - Encabezado con el nombre del congreso.
+  - Tarjeta de bienvenida con acción rápida para gestionar instructores y el logo del congreso.
+  - Panel con solicitudes de membresía pendientes para aprobar/rechazar (solo visible la acción si `is_admin`).
+  Notas:
+  - Los avisos (messages) se limitan a aquellos con etiqueta 'approval' y se mapean a clases de Bootstrap.
+  - Mantiene el layout general de panel con sidebar, topbar y footer compartidos.
+  - No alterar estructura ni nombres de bloques, solo documentación/legibilidad.
+-->
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Inicio del congreso - SAEC</title>
   {% load static extra_filters %}
+  {# Estilos y fuentes: Bootstrap, Bootstrap Icons y Google Fonts (Inter, Poppins) #}
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
+    /*
+      Bloque de estilos locales de la vista de inicio de congreso.
+      Mantiene coherencia visual con otras páginas del módulo de congreso.
+      Sección organizada por layout principal (body/sidebar/main/topbar), hero, paneles y tablas.
+    */
     body { margin:0; display:flex; height:100vh; font-family:'Inter', Arial, Helvetica, sans-serif; background:#eef3fa; overflow:hidden; }
     .sidebar { width:260px; flex:0 0 260px; background:#fff; color:#0f172a; display:flex; flex-direction:column; padding:22px 20px; border-right:1px solid #e6ebf2; position:relative; }
     .sidebar-top { display:flex; align-items:center; justify-content:space-between; padding:4px 2px 14px 2px; }
@@ -96,12 +114,14 @@
   </style>
 </head>
 <body>
+  {# Sidebar de navegación del módulo de congreso (componente compartido) #}
   {% include 'partials/congreso_sidebar.html' %}
 
   <div class="main">
+    {# Barra superior con menú/botón de usuario (componente compartido) #}
     {% include 'partials/congreso_topbar.html' %}
 
-    {# Avisos solo para aprobaciones/rechazos realizados aquí #}
+    {# Avisos: solo se muestran mensajes con etiqueta 'approval' (aprobaciones/rechazos) #}
     {% if messages %}
       {% for m in messages %}
         {% if 'approval' in m.tags %}
@@ -114,10 +134,12 @@
       {% endfor %}
     {% endif %}
 
+    {# Encabezado principal con el nombre del congreso #}
     <div class="hero">
       <h1>{{ congreso.name }}</h1>
     </div>
 
+    {# Tarjeta de bienvenida con llamada a la acción para gestionar instructores y espacio para logo #}
     <div class="welcome-card">
       <div class="wc-left">
   <div class="wc-title">¡Bienvenido de nuevo, {{ request.user.first_name|default:request.user.username }}!</div>
@@ -128,6 +150,7 @@
         </div>
       </div>
       <div class="wc-right">
+        {# Muestra el logo del congreso si existe; de lo contrario, mantiene el layout con un espaciador #}
         {% if congreso.logo %}
           <div class="wc-logo"><img src="{{ congreso.logo.url }}" alt="Logo de {{ congreso.name }}" /></div>
         {% else %}
@@ -136,6 +159,7 @@
       </div>
     </div>
 
+    {# Panel de "Solicitudes pendientes": lista de membresías esperando aprobación #}
     <div class="panel">
       <div class="panel-header d-flex align-items-center justify-content-between">
         <span class="panel-title-blue">Solicitudes pendientes</span>
@@ -162,6 +186,7 @@
                     <td class="text-capitalize">{{ m.role }}</td>
                     <td>{{ m.created_at|date:"Y-m-d H:i" }}</td>
                     <td class="text-end" style="white-space:nowrap;">
+                      {# Botones de aprobar/rechazar: solo para administradores del congreso #}
                       {% if is_admin %}
                       <form method="post" style="display:inline-block; margin-right:6px;">
                         {% csrf_token %}
@@ -190,9 +215,11 @@
       </div>
     </div>
 
+    {# Footer compartido del módulo #}
     {% include 'partials/footer.html' %}
   </div>
 
 </body>
+{# Bundle de Bootstrap para componentes interactivos (modals, alerts, etc.) #}
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </html>

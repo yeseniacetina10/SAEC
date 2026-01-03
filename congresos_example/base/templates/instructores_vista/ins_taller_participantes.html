@@ -1,3 +1,27 @@
+<!--
+  ==========================================================
+  Resumen general: instructores_vista/ins_taller_participantes.html
+  ==========================================================
+  Propósito:
+  - Permite a un instructor visualizar e imprimir la lista de participantes
+    inscritos a un taller, mostrando datos base y campos extra configurados.
+
+  Datos esperados en contexto:
+  - `congreso`: se usa para la URL de impresión.
+  - `taller`: instancia con `title` e `id`.
+  - `participantes_rows`: filas preprocesadas con `row.ins` (inscripción) y
+    `row.values_ordered` (valores alineados con `extra_fields`).
+  - `extra_fields`: definición de columnas adicionales.
+  - `puede_remover`: habilita/oculta la acción para quitar un participante.
+
+  Acciones y permisos:
+  - Botón Imprimir abre una vista dedicada en otra pestaña (con `rel="noopener"`).
+  - Quitar participante realiza POST con CSRF y confirmación; sólo si `puede_remover`.
+
+  UI y comportamiento:
+  - Incluye navegación de instructor (sidebar/topbar), un encabezado con título y
+    botón de impresión, un panel con tabla responsiva y estado vacío cuando aplica.
+-->
 {% load static extra_filters %}
 <!doctype html>
 <html lang="es">
@@ -11,9 +35,11 @@
   <link rel="stylesheet" href="{% static 'base/css/instructor.css' %}">
 </head>
 <body>
+  <!-- Layout de instructor: navegación lateral y barra superior -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
     {% include 'partials/instructor_topbar.html' %}
+    <!-- Encabezado con título del taller y acción de impresión -->
     <section class="hero-banner">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-start justify-content-between">
@@ -29,6 +55,7 @@
     </section>
       <div class="container-fluid px-0 py-4">
         {% if participantes_rows %}
+          <!-- Panel de participantes: tabla con columnas dinámicas por `extra_fields` -->
           <div class="panel"><div class="panel-header"><span class="panel-title-blue">Participantes inscritos al taller</span></div>
             <div class="panel-body">
               <div class="table-responsive">
@@ -38,6 +65,7 @@
                       <th>Nombre</th>
                       <th>Correo</th>
                       <th>Rol / Cargo / Semestre</th>
+                      <!-- Columnas adicionales definidas por el congreso -->
                       {% for f in extra_fields %}
                         <th>{{ f.name }}</th>
                       {% endfor %}
@@ -51,10 +79,12 @@
                         <td>{{ ins.user.get_full_name|default:ins.user.username }}</td>
                         <td>{{ ins.user.email|default:ins.user.username }}</td>
                         <td>{{ ins.performance_level.name|default:'—' }}</td>
+                        <!-- Valores alineados al orden de `extra_fields` -->
                         {% for val in row.values_ordered %}
                           <td>{{ val|default:'' }}</td>
                         {% endfor %}
                         <td class="text-end">
+                          <!-- Acción de quitar: requiere confirmación y token CSRF; condicionada por `puede_remover` -->
                           {% if puede_remover %}
                           <form method="post" style="display:inline;" onsubmit="return confirm('¿Quitar participante de este taller?');">
                             {% csrf_token %}
@@ -75,9 +105,11 @@
             </div>
           </div>
         {% else %}
+          <!-- Estado vacío cuando no hay inscripciones en el taller -->
           <div class="empty">Aún no hay participantes registrados para este taller.</div>
         {% endif %}
       </div>
+    <!-- Pie de página común -->
     {% include 'partials/footer.html' %}
   </div>
 </body>

@@ -1,4 +1,31 @@
 <!doctype html>
+<!--
+  Plantilla: part_taller_inscribir.html
+
+  Resumen general:
+  - Página de detalle para inscripción a un Taller.
+  - Muestra hero con título, tarjeta con imagen, metadatos de cupo,
+    acciones contextuales para inscribirse/desinscribirse según reglas, y tabs
+    de "Descripción" y "Participantes".
+  - Usa Bootstrap 5, Bootstrap Icons y estilos compartidos del congreso.
+
+  Contexto esperado (desde la vista/controlador):
+  - `taller`: objeto del taller (title, image, instructor, lugar, description, inscripciones).
+  - `approved`: si la membresía está aprobada.
+  - `ya_inscrito`: si el usuario ya está inscrito en este taller.
+  - `otro_taller_inscrito`: si el usuario ya está inscrito en otro taller (cuando sólo se permite uno).
+  - `max_talleres_por_participante` y `inscritos_count_talleres`: límite y conteo actual.
+  - `capacidad` e `inscritos`: números para cupo.
+  - `extra_fields`, `participantes_rows`: datos para tabla de participantes.
+  - `prev_taller`, `next_taller`: navegación entre talleres.
+
+  Flujo principal:
+  1) Mostrar metadatos y estado de cupo.
+  2) Renderizar botón/estado de inscripción según: ya inscrito, inscripción en otro taller,
+     máximos, aprobación y capacidad.
+  3) Tabs: "Descripción" y "Participantes" (con indicador animado).
+  4) Navegación a taller anterior/siguiente.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -9,6 +36,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
   <style>
+    /* Estilos base y layout del detalle de taller */
     body{margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;background:#f1f5f9;overflow:auto;}
     .hero{background:linear-gradient(rgba(11,94,215,.82),rgba(11,94,215,.82)), url('{% static "base/img/bloggrid-heading-bg.jpg" %}') center/cover no-repeat;padding:46px 30px;text-align:center;}
     .hero h1{color:#fff;font-size:2.2rem;font-weight:800;letter-spacing:.5px;margin:0;}
@@ -53,6 +81,7 @@
     .nav-step{font-weight:700;border-radius:999px;padding:10px 16px;}
   </style>
   <script>
+    // Tabs: alterna entre Descripción y Participantes con clases y display
     document.addEventListener('DOMContentLoaded', function(){
       const btnDesc = document.getElementById('btn-desc');
       const btnList = document.getElementById('btn-list');
@@ -109,27 +138,33 @@
   </script>
 </head>
 <body>
+  <!-- Topbar del participante: navegación principal -->
   {% include 'partials/participante_topbar.html' %}
+  <!-- Hero con título de sección -->
   <header class="hero">
     <h1>TALLER</h1>
   </header>
   <main class="wrap">
+    <!-- Tarjeta principal del taller: título, imagen y contenido -->
     <article class="card-main">
       <div class="content">
         <h2 class="title">{{ taller.title }}</h2>
       </div>
+      <!-- Imagen del taller o fallback por defecto -->
       {% if taller.image %}
         <img class="banner-img" src="{{ taller.image.url }}" alt="{{ taller.title }}">
       {% else %}
         <img class="banner-img" src="{% static 'base/img/bloggrid-heading-bg.jpg' %}" alt="{{ taller.title }}">
       {% endif %}
       <div class="content">
+        <!-- Metadatos (cupo) y acciones de inscripción según estado -->
         <div class="meta-row">
           <div class="meta">
             <div class="meta-item"><span class="meta-label">Cupos:</span><span class="meta-value">{{ inscritos|default:0 }}{% if capacidad %} / {{ capacidad }}{% else %} / —{% endif %}</span></div>
           </div>
           <div>
             {% if ya_inscrito %}
+              <!-- Estado: ya inscrito en este taller -->
               <span class="btn btn-success disabled" aria-disabled="true">Ya inscrito en este taller</span>
               <form method="post" style="display:inline; margin-left:8px;">
                 {% csrf_token %}
@@ -137,14 +172,19 @@
                 <button type="submit" class="btn btn-outline-danger">Desinscribirme</button>
               </form>
             {% elif otro_taller_inscrito and max_talleres_por_participante|default:99 <= 1 %}
+              <!-- Regla: ya inscrito en otro taller cuando sólo se permite uno -->
               <span class="btn btn-secondary disabled" aria-disabled="true">Ya inscrito en otro taller</span>
             {% elif max_talleres_por_participante and inscritos_count_talleres|default:0 >= max_talleres_por_participante %}
+              <!-- Límite de talleres alcanzado -->
               <span class="btn btn-secondary disabled" aria-disabled="true">Alcanzaste el máximo de talleres</span>
             {% elif not approved %}
+              <!-- Membresía no aprobada: no permite inscribirse -->
               <span class="btn btn-secondary disabled" aria-disabled="true">Inscribirme</span>
             {% elif capacidad and inscritos|default:0 >= capacidad %}
+              <!-- Cupo lleno -->
               <span class="btn btn-secondary disabled" aria-disabled="true">Cupo lleno</span>
             {% else %}
+              <!-- Inscripción: submit directo -->
               <form method="post" style="display:inline;">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="enroll_taller" />
@@ -153,6 +193,7 @@
             {% endif %}
           </div>
         </div>
+        <!-- Detalles: instructor, lugar/horario y cupo -->
         <div class="details-grid">
           <div class="det-col">
             <div class="det-label">Instructor:</div>
@@ -177,13 +218,16 @@
             <div class="det-value">{% if capacidad %}{{ capacidad }}{% else %}—{% endif %}</div>
           </div>
         </div>
+        <!-- Tabs de contenido: descripción y participantes -->
         <div class="tabs-row">
           <div class="btn-group" role="group">
             <button id="btn-desc" class="btn btn-tabs active" type="button"><i class="bi bi-journal-bookmark-fill"></i> Descripción</button>
             <button id="btn-list" class="btn btn-tabs" type="button"><i class="bi bi-people-fill"></i> Participantes</button>
           </div>
         </div>
+        <!-- Descripción del taller -->
         <div id="sec-desc" class="description-body">{{ taller.description|default:"Sin descripción"|safe }}</div>
+        <!-- Listado de participantes con campos extra -->
         <div id="sec-list" class="description-body" style="display:none;">
           <div class="participants-strip{% if not taller.inscripciones.count %} empty{% endif %}">
             <div class="ps-title"><span class="ps-dash">–</span> Participantes inscritos</div>
@@ -220,6 +264,7 @@
             </div>
           {% endif %}
         </div>
+        <!-- Navegación entre talleres anterior/siguiente -->
         <div class="nav-steps">
           <div>
             {% if prev_taller %}
@@ -239,6 +284,7 @@
       </div>
     </article>
   </main>
+  <!-- Pie de página del participante -->
   {% include 'partials/footer_participante.html' %}
 </body>
 </html>

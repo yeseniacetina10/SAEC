@@ -1,21 +1,39 @@
 {% load static %}
 <!doctype html>
+<!--
+  Resumen general:
+  Página de edición de Concurso para el Instructor. Estructura el layout con el
+  sidebar y topbar del instructor, muestra un hero con título y subtítulo, y
+  renderiza un formulario con campos clave del concurso (imagen, nombre, lugar y
+  horario, tipo individual/grupal con parámetros específicos, y descripción).
+
+  Incluye estilos base del congreso y `instructor.css` para asegurar coherencia
+  visual. Presenta mensajes de éxito filtrados por tags del módulo "concurso".
+  La descripción se edita con CKEditor usando el parcial `ckeditor_full_toolbar.html`.
+  El JS al final inicializa el editor y sincroniza el conjunto de campos según el
+  tipo seleccionado (individual o grupal), mostrando/ocultando contenedores.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Editar Concurso - Instructor</title>
+  <!-- Framework CSS e iconos para componentes y estilos -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <!-- Fuentes y estilos base del layout para alinear sidebar y main correctamente -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Estilos compartidos base del congreso -->
   {% include '_congreso_base_styles.html' %}
+  <!-- Estilos específicos del área de Instructor -->
   <link rel="stylesheet" href="{% static 'base/css/instructor.css' %}">
 </head>
 <body>
+  <!-- Navegación lateral y superior del Instructor -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
     {% include 'partials/instructor_topbar.html' %}
     <div class="container-fluid px-0">
+      <!-- Hero de la página: título y subtítulo -->
       <section class="hero-banner">
         <div class="hero-row">
           <div class="hero-left">
@@ -25,9 +43,11 @@
           <div class="hero-right"></div>
         </div>
       </section>
+      <!-- Contenido principal con el formulario de edición -->
       <div class="content-wrapper pt-3 pb-5">
         <form method="post" enctype="multipart/form-data" class="form-card">
           {% csrf_token %}
+           {# Mensajes de éxito del módulo concursos (filtrados por tags) #}
            {# Mensajes de éxito del módulo concursos #}
            {% if messages %}
              <div class="container-fluid px-0">
@@ -39,11 +59,13 @@
              </div>
            {% endif %}
           <div class="row g-3">
+            <!-- Imagen del concurso (acepta cualquier imagen; sugerencia de tamaño máx. 3MB) -->
             <div class="col-12">
               <label class="form-label" for="image">Imagen (3MB Máximo)</label>
               <input type="file" id="image" name="image" accept="image/*" />
               {% if concurso.image %}<div class="form-hint">Actual: <img src="{{ concurso.image.url }}" alt="Imagen" style="height:50px;border-radius:6px;margin-left:8px;" /></div>{% endif %}
             </div>
+            <!-- Nombre y lugar/horario -->
             <div class="col-md-8">
               <label class="form-label">Nombre del Concurso</label>
               <input class="form-control" type="text" name="title" value="{{ concurso.title }}" required maxlength="200" />
@@ -52,6 +74,7 @@
               <label class="form-label">Lugar y Horario</label>
               <input class="form-control" type="text" name="lugar" value="{{ concurso.lugar }}" maxlength="200" />
             </div>
+            <!-- Tipo: individual o grupal -->
             <div class="col-12">
               <label class="form-label">Tipo de concurso</label>
               <div class="d-flex gap-3 align-items-center flex-wrap">
@@ -63,10 +86,12 @@
                 </label>
               </div>
             </div>
+            <!-- Campos visibles sólo para concursos individuales -->
             <div id="fields_individual" class="col-12 {% if concurso.type != 'individual' %}hidden{% endif %}">
               <label class="form-label">Cupo máximo</label>
               <input class="form-control" type="number" min="0" name="cupo" value="{{ concurso.cupo_maximo }}" />
             </div>
+            <!-- Campos visibles sólo para concursos grupales -->
             <div id="fields_grupal" class="row g-3 {% if concurso.type != 'grupal' %}hidden{% endif %}">
               <div class="col-12 col-md-6">
                 <label class="form-label">Número de equipos</label>
@@ -77,11 +102,13 @@
                 <input class="form-control" type="number" min="0" name="max_por_equipo" value="{{ concurso.max_por_equipo }}" />
               </div>
             </div>
+            <!-- Descripción con editor enriquecido -->
             <div class="col-12">
               <label class="form-label">Descripción</label>
               <textarea class="form-control" name="descripcion" id="descripcion" rows="8">{{ concurso.description }}</textarea>
             </div>
           </div>
+          <!-- Acciones del formulario -->
           <div class="d-flex gap-2 mt-3">
             <button class="btn btn-primary" type="submit">Guardar Cambios</button>
             <a class="btn btn-outline-secondary" href="{% url 'ins_concursos' %}">Cancelar</a>
@@ -89,12 +116,16 @@
         </form>
       </div>
     </div>
+    <!-- Pie común de la aplicación -->
     {% include 'partials/footer.html' %}
   </div>
+  <!-- Parcial que carga CKEditor y define initInstructorEditor(...) -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
   <script>
+    // Inicializa el editor enriquecido para la descripción del concurso
     initInstructorEditor('descripcion');
     (function(){
+      // Sincroniza la visibilidad de campos según el tipo de concurso seleccionado
       function sync(){
         var isInd = document.querySelector('input[name="tipo"][value="individual"]').checked;
         document.getElementById('fields_individual').classList.toggle('hidden', !isInd);

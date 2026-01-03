@@ -1,14 +1,24 @@
 <!doctype html>
+<!-- IMPORTANTE: Lista de Talleres del congreso
+     Objetivo: mostrar en tarjetas los talleres registrados para un
+     congreso, con acciones para exportar reporte, crear nuevo taller,
+     editar, eliminar (solo admin, con confirmación) y ver participantes.
+     Usa estilos compartidos e incluye barra lateral/topbar del congreso.
+     Nota: Se agregan solo comentarios para documentación; sin cambios en
+     la lógica o el comportamiento. -->
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Talleres - SAEC</title>
   {% load static extra_filters %}
+  <!-- Librerías de UI y tipografías -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Estilos base compartidos para vistas de congreso -->
   {% include '_congreso_base_styles.html' %}
+  <!-- Estilos locales para tarjetas de talleres -->
   <style>
     .cards-wrap{ margin-top:22px; }
     .work-card{ background:#fff; border:1px solid #e6ebf2; border-radius:12px; box-shadow:0 10px 24px rgba(15,23,42,0.06); padding:16px; height:100%; transition:transform .2s ease, box-shadow .2s ease; }
@@ -25,10 +35,13 @@
   </style>
 </head>
 <body>
+  <!-- Navegación lateral del congreso (parcial compartido) -->
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
+    <!-- Barra superior del congreso (parcial compartido) -->
     {% include 'partials/congreso_topbar.html' %}
 
+    <!-- Hero con título y acciones principales (exportar/crear) -->
     <section class="hero-banner">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-start justify-content-between">
@@ -37,9 +50,11 @@
             <h1 class="hero-title m-0" style="font-size:2.4rem;font-weight:800;">Talleres</h1>
           </div>
           <div class="d-grid gap-2" style="min-width:220px;">
+            <!-- Descargar reporte de talleres del congreso -->
             <a href="{% url 'talleres_export' congreso.id %}" class="btn btn-primary btn-lg w-100" aria-label="Descargar reporte" title="Descargar reporte">
               <i class="bi bi-download"></i>
             </a>
+            <!-- Crear un nuevo taller -->
             <a href="{% url 'taller_nuevo' congreso.id %}" class="btn btn-success btn-lg w-100" aria-label="Agregar taller" title="Agregar taller">
               <i class="bi bi-plus-lg"></i>
             </a>
@@ -48,21 +63,27 @@
       </div>
     </section>
 
+    <!-- Contenido principal: tarjetas de talleres o estado vacío -->
     <div class="container-fluid px-0 cards-wrap">
+      <!-- Mensajes flash (éxito/error/info) -->
       {% if messages %}
         {% for m in messages %}
           <div class="alert alert-{% if 'error' in m.tags %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>
         {% endfor %}
       {% endif %}
+      <!-- Grid de tarjetas cuando hay talleres -->
       {% if talleres %}
       <div class="row g-4">
         {% for t in talleres %}
         <div class="col-12 col-md-6 col-xl-4">
           <div class="work-card">
+            <!-- Imagen del taller, si existe -->
             {% if t.image %}
               <img class="work-thumb" src="{{ t.image.url }}" alt="{{ t.title }}" />
             {% endif %}
+            <!-- Título del taller -->
             <h2 class="work-title">{{ t.title }}</h2>
+            <!-- Metadatos: instructor, lugar/horario, primera línea de la descripción -->
             <div class="work-meta">
               <div><strong>Responsable:</strong>
                 {% if t.instructor %}
@@ -71,14 +92,16 @@
               </div>
               {% if t.lugar %}<div><strong>Lugar y Horario:</strong> {{ t.lugar }}</div>{% endif %}
               {% if t.description %}
-              <div class="desc-line">{{ t.description|first_line }}</div>
+              <div class="desc-line">{{ t.description|first_line }}</div> <!-- filtro custom: first_line -->
               {% endif %}
             </div>
             <div class="work-divider"></div>
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <!-- Estadística: inscritos vs cupo máximo -->
               <div class="stat"><i class="bi bi-people"></i>
                 {{ t.inscripciones.count }} participantes de {{ t.cupo_maximo|default:'—' }}
               </div>
+              <!-- Estado de disponibilidad según cupo -->
               {% if t.cupo_maximo and t.inscripciones.count >= t.cupo_maximo %}
                 <span class="status-badge" style="background:#ef4444;">No Disponible</span>
               {% else %}
@@ -86,7 +109,9 @@
               {% endif %}
             </div>
             <div class="mt-3 d-flex gap-2 icon-actions">
+              <!-- Editar taller -->
               <a href="{% url 'taller_editar' congreso.id t.id %}" class="btn btn-warning" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
+              <!-- Eliminar taller (solo admin, con confirmación y CSRF) -->
               {% if is_admin %}
               <form method="post" class="d-inline" onsubmit="return confirm('¿Eliminar este taller? Esta acción no se puede deshacer.');">
                 {% csrf_token %}
@@ -97,6 +122,7 @@
                 </button>
               </form>
               {% endif %}
+              <!-- Ver lista de participantes del taller -->
               <a href="{% url 'taller_participantes' congreso.id t.id %}" class="btn btn-primary" title="Ver lista" aria-label="Ver lista"><i class="bi bi-people"></i></a>
             </div>
           </div>
@@ -104,12 +130,15 @@
         {% endfor %}
       </div>
       {% else %}
+        <!-- Estado vacío cuando no existen talleres en el congreso -->
         <div class="empty">Aún no hay talleres registrados para "{{ congreso.name }}".</div>
       {% endif %}
     </div>
+    <!-- Pie de página compartido -->
     {% include 'partials/footer.html' %}
   </div>
 
+  <!-- Bootstrap JS (componentes interactivos) -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

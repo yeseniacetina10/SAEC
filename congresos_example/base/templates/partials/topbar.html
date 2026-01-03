@@ -1,5 +1,18 @@
+<!--
+  Resumen general:
+  Barra superior genérica del área principal. Incluye:
+  - Botón "burger" para abrir/cerrar el sidebar (la lógica de toggle y
+    persistencia se maneja en JS externo).
+  - Botón de usuario que despliega un menú con acciones de perfil y salir; el
+    comportamiento de apertura/cierre también lo maneja JS en otra parte.
+
+  Accesibilidad: se usan `aria-label` y `title` en los botones, y el menú lleva
+  `aria-hidden` cuando está cerrado. Los iconos son SVG inline. Este parcial
+  sólo renderiza el marcado; la interacción la provee el topbar correspondiente.
+-->
 <div class="topbar">
   <div class="topbar-left">
+    <!-- Botón burger: invoca apertura/cierre del sidebar mediante JS externo -->
     <button id="btnBurger" class="icon-btn" aria-label="Abrir menú" title="Menú">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <line x1="3" y1="6" x2="21" y2="6"/>
@@ -8,6 +21,7 @@
       </svg>
     </button>
   </div>
+  <!-- Botón de usuario: abre/cierra el menú del usuario (controlado por JS) -->
   <button id="btnUser" class="icon-btn user" aria-label="Usuario" title="Usuario">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -15,6 +29,7 @@
     </svg>
   </button>
 </div>
+<!-- Menú de usuario con nombre y acciones de perfil/salir -->
 <div id="userMenu" class="user-menu" aria-hidden="true">
   <div class="um-header">
     <span class="avatar"><i class="bi bi-person"></i></span>

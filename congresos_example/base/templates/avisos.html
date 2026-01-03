@@ -1,4 +1,11 @@
 <!doctype html>
+<!--
+  Página "Avisos" (SAEC)
+  Propósito: administración y publicación de avisos del congreso actual.
+  - Muestra un listado con búsqueda, paginación y orden (cliente) para los avisos.
+  - Permite crear, editar y eliminar avisos mediante el panel inferior.
+  - Integra estilos y navegación del área de congreso (sidebar/topbar).
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -9,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
+  <!-- Estilos específicos de la tabla y controles (alineados a correos.html) -->
   <style>
     /* Estética y herramientas como en correos.html */
     .table-wrapper{ margin-top:24px; }
@@ -40,10 +48,13 @@
   </style>
 </head>
 <body>
+  <!-- Sidebar del área de congreso (navegación y acciones) -->
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
+    <!-- Topbar del área de congreso (título, accesos rápidos, sesión) -->
     {% include 'partials/congreso_topbar.html' %}
     <section class="hero-banner">
+      <!-- Hero con icono y título de página -->
       <div class="container-fluid px-0">
         <div class="d-flex align-items-center mb-2">
           <img src="{% static 'base/img/avisos.png' %}" alt="Avisos" style="width:140px;height:140px;object-fit:contain;border-radius:50%;background:#ffffff;margin-right:20px;">
@@ -54,8 +65,10 @@
     <div class="container-fluid" style="padding-left:0; padding-right:0;">
       <div class="table-wrapper">
         <div class="table-card">
+          <!-- Encabezado de la tarjeta: título del listado -->
           <div class="card-header"><span class="es-blue">Listado de avisos</span></div>
           <div class="card-body">
+            <!-- Controles de tabla: selector de registros por página y búsqueda -->
             <div class="table-controls">
               <div class="controls-left">
                 <label for="entriesSelectAvisos">Mostrar</label>
@@ -72,6 +85,7 @@
                 <input id="tableSearchAvisos" type="text" placeholder="Buscar..." />
               </div>
             </div>
+            <!-- Mensajes del sistema (éxito/error) tras acciones de CRUD -->
           {% if messages %}
             {% for m in messages %}
               <div class="alert alert-{% if 'error' in m.tags %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>
@@ -79,6 +93,7 @@
           {% endif %}
 
           {% if avisos %}
+          <!-- Tabla de avisos: contenido y acciones (editar/eliminar) -->
           <div class="table-responsive">
             <table class="data align-middle" id="avisosTable">
               <thead>
@@ -94,6 +109,7 @@
                     <td style="white-space:pre-wrap;">{{ a.content }}</td>
                     <td>{{ a.created_at|date:"F j, Y, g:i a" }}</td>
                     <td>
+                      <!-- Acciones por fila: editar (GET con ?edit) y eliminar (POST) -->
                       <div>
                         <a class="action-btn" title="Editar" href="{% url 'avisos' congreso.id %}?edit={{ a.id }}"><i class="bi bi-pencil"></i></a>
                         <form method="post" style="display:inline-block" onsubmit="return confirm('¿Eliminar aviso?');">
@@ -109,6 +125,7 @@
               </tbody>
             </table>
           </div>
+          <!-- Pie de tabla: información de rango mostrado y paginación -->
           <div class="table-footer">
             <div id="avisosInfo" class="text-secondary small"></div>
             <nav aria-label="Paginación de avisos">
@@ -116,6 +133,7 @@
             </nav>
           </div>
           {% else %}
+            <!-- Estado vacío cuando no hay avisos disponibles -->
             <div class="empty">No hay avisos publicados para "{{ congreso.name }}".</div>
           {% endif %}
           </div>
@@ -123,6 +141,7 @@
       </div>
 
       <div class="panel">
+        <!-- Panel inferior: crear/editar aviso -->
         <div class="panel-header">
           {% if aviso_to_edit %}
             <span class="panel-title-blue">Editar aviso #{{ aviso_to_edit.id }}</span>
@@ -131,6 +150,7 @@
           {% endif %}
         </div>
         <div class="panel-body">
+          <!-- Formulario de creación/actualización: usa CSRF y action hidden -->
           <form method="post">
             {% csrf_token %}
             {% if aviso_to_edit %}
@@ -155,11 +175,16 @@
         </div>
       </div>
     </div>
+    <!-- Footer global del área de congreso -->
     {% include 'partials/footer.html' %}
   </div>
 
   <script>
     (function(){
+      // Lógica de tabla en cliente:
+      // - Filtro por texto
+      // - Paginación con almacenamiento de preferencia (localStorage)
+      // - Orden asc/desc por columna con flechas dobles
       // Búsqueda + paginación + orden con doble flecha (como correos)
       var search = document.getElementById('tableSearchAvisos');
       var select = document.getElementById('entriesSelectAvisos');
@@ -184,6 +209,7 @@
       }
 
       function buildPager(total, pageSize, page){
+        // Construye paginación compacta con Previous/Next y rango de páginas
         pager.innerHTML = '';
         if(total <= pageSize){ return; }
         var totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -205,6 +231,7 @@
       }
 
       function update(){
+        // Aplica filtro, orden, calcula páginas y muestra rango "Mostrando X a Y de N"
         var term = (search && search.value || '').toLowerCase();
         var rows = getDataRows();
         var pageSize = select ? parseInt(select.value || '10', 10) : rows.length;
@@ -236,11 +263,13 @@
       var ths = table.querySelectorAll('thead th');
       ths.forEach(function(th, idx){
         if(th.classList.contains('col-actions')) return;
+        // Decorar encabezado y adjuntar íconos de orden asc/desc
         th.classList.add('th-sortable');
         if(!th.querySelector('.sort-icons')){
           var icons = document.createElement('span'); icons.className = 'sort-icons'; icons.innerHTML = '<span class="arrow up">▲</span><span class="arrow down">▼</span>'; th.appendChild(icons);
         }
         th.addEventListener('click', function(){
+          // Alterna sentido de orden y reinicia paginación a la primera página
           if(sortCol===idx){ sortAsc=!sortAsc; } else { sortCol=idx; sortAsc=true; }
           ths.forEach(function(h){ h.classList.remove('sorted-asc','sorted-desc'); });
           th.classList.add(sortAsc ? 'sorted-asc' : 'sorted-desc');

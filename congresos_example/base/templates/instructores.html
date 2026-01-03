@@ -1,9 +1,21 @@
+<!--
+  IMPORTANTE: Página "instructores.html"
+  Propósito: Gestión de instructores del congreso actual.
+  Aquí el admin puede:
+  - Registrar un nuevo instructor, descargar reporte y activar a todos.
+  - Ver/filtrar/paginar la lista de instructores y cambiar su estatus.
+  Notas:
+  - La paginación, búsqueda y orden son en cliente (JS puro; sin alterar backend).
+  - Acciones sensibles (activar todos, eliminar) requieren confirmación y/o `is_admin`.
+  - Se reutiliza el estilo compartido del módulo: `_congreso_base_styles.html`.
+-->
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Instructores - SAEC</title>
   {% load static extra_filters %}
+  {# Librerías UI: Bootstrap, Icons y fuentes; estilos base compartidos del congreso #}
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -39,26 +51,32 @@
   thead th.sorted-desc .arrow.down{ color:#2563eb; }
   </style>
 </head>
+  {# Sidebar y topbar del módulo de congreso (componentes compartidos) #}
 <body>
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
+    {# Hero/encabezado con acciones rápidas para instructores #}
     {% include 'partials/congreso_topbar.html' %}
     <section class="hero-banner">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-center mb-2">
-          <img src="{% static 'base/img/instructor_admin.png' %}" alt="Instructores" style="width:140px;height:140px;object-fit:contain;border-radius:50%;background:#ffffff;margin-right:20px;">
+          <!-- Imagen de cabecera para la sección Instructores -->
+          <img src="{% static 'base/img/instructor_admin.png' %}" alt="Instructores" loading="lazy" style="width:140px;height:140px;object-fit:contain;border-radius:50%;background:#ffffff;margin-right:20px;">
           <h1 class="hero-title m-0" style="font-size:2.4rem;font-weight:800;">Instructores</h1>
         </div>
         <p class="text-white-50 mb-2">Las modificaciones se guardan automáticamente.</p>
+        {# Acción: alta de nuevo instructor #}
         <div class="d-flex gap-2 mb-2 flex-wrap">
           <a href="{% url 'usuario_instructor_nuevo' congreso.id %}" class="btn btn-success" title="Registrar nuevo instructor" aria-label="Registrar nuevo instructor">
             <i class="bi bi-person-plus"></i>
             <span class="visually-hidden">Registrar nuevo instructor</span>
+          {# Acción: exportar/descargar reporte #}
           </a>
           <a href="{% url 'instructores_export' congreso.id %}" class="btn btn-light" title="Descargar reporte" aria-label="Descargar reporte">
             <i class="bi bi-download"></i>
             <span class="visually-hidden">Descargar reporte</span>
           </a>
+          {# Acción masiva: activar todos (muestra confirmación contextual según conteo) #}
           {% if is_admin %}
           <form method="post" class="d-inline" onsubmit="return confirm('{% if total_instructores_no_aprob|default:0 == 0 %}Ya todos están activados. ¿Deseas intentar de nuevo?{% else %}¿Activar a todos los instructores?{% endif %}');">
             {% csrf_token %}
@@ -75,6 +93,7 @@
           Total de instructores No Activados: {{ total_instructores_no_aprob|default:0 }}
         </div>
       </div>
+    {# Bloque de mensajes flash: mapea tags -> clases Bootstrap (danger/warning/success) #}
     </section>
     {% if messages %}
       <div class="container-fluid px-0 mt-3">
@@ -90,6 +109,7 @@
           <div class="card-header">
             <span class="es-blue">Lista de instructores</span>
           </div>
+            {# Controles de tabla: tamaño de página y búsqueda en cliente #}
           <div class="card-body">
             <div class="table-controls">
               <div class="controls-left">
@@ -107,6 +127,7 @@
                 <input id="tableSearchInstructores" type="text" placeholder="Buscar..." />
               </div>
             </div>
+            {# Tabla principal: nombre/correo/campos extra/estatus/acciones #}
 
             <table class="data" id="instructoresTable">
               <thead>
@@ -138,6 +159,7 @@
                           <span class="badge bg-secondary">Rechazado</span>
                         {% endif %}
                       </td>
+                        {# Acciones por fila: cambiar estatus, editar, eliminar (solo admin) #}
                       <td>
                         <form method="post" style="display:inline-flex; align-items:center; gap:6px;">
                           {% csrf_token %}
@@ -156,12 +178,14 @@
                       </td>
                     </tr>
                   {% endfor %}
+                  {# Estado vacío: no hay instructores registrados #}
                 {% else %}
                   <tr>
                     <td colspan="{{ extra_fields_instructores|length|add:4 }}" style="text-align:center; color:#64748b; padding:26px;">No hay instructores registrados en "{{ congreso.name }}".</td>
                   </tr>
                 {% endif %}
               </tbody>
+            {# Pie de tabla: info de rango visible y paginación en cliente #}
             </table>
             <div class="table-footer">
               <div id="instructoresInfo" class="text-secondary small"></div>
@@ -172,11 +196,15 @@
           </div>
         </div>
       </div>
+    {# Footer compartido del módulo #}
     </div>
     {% include 'partials/footer.html' %}
   </div>
+  <!-- Script: búsqueda, paginación y orden de la tabla de instructores -->
   <script>
     (function(){
+      // Búsqueda + paginación + orden en cliente para la tabla de instructores
+      // Sin dependencias externas; mantiene DOM ordenado al ordenar.
       // Búsqueda + paginación cliente para instructores
       var search = document.getElementById('tableSearchInstructores');
       var select = document.getElementById('entriesSelectInstructores');

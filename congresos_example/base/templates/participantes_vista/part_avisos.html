@@ -1,4 +1,28 @@
 <!doctype html>
+<!--
+  Plantilla: part_avisos.html
+
+  Resumen general:
+  - Página de avisos para el participante del congreso.
+  - Muestra el conteo de avisos nuevos desde el último inicio de sesión,
+    un aviso de estado de membresía (si no está aprobada) y el listado
+    de avisos publicados por el congreso.
+  - Usa Bootstrap 5 y Bootstrap Icons, con estilos propios enfocados en
+    legibilidad, contraste y una estética limpia.
+
+  Contexto esperado (desde la vista/controlador):
+  - `congreso`: objeto del congreso (para mostrar nombre en el vacío).
+  - `avisos`: lista de avisos (cada aviso con `content` y `created_at`).
+  - `avisos_new_count`: número de avisos nuevos desde el último login.
+  - `approved`: bandera de estado de membresía para mostrar advertencias.
+
+  Flujo principal:
+  1) Mostrar el encabezado y divisores visuales.
+  2) Si hay avisos nuevos, mostrar una alerta informativa.
+  3) Si la membresía no está aprobada, mostrar una advertencia de acceso limitado.
+  4) Renderizar la lista de avisos con fecha y contenido; si no hay avisos,
+     mostrar un estado vacío con el nombre del congreso.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -8,6 +32,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <style>
+    /* Variables y estilos base para la página de avisos */
     :root{--primary:#2563eb;--primary-dark:#1e40af;--bg:#f8fafc;--text:#0b1730;--muted:#64748b;--card-border:#dbe6f3;}
     body{margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;background:var(--bg);} 
     .page-wrap{max-width:1000px;margin:40px auto 80px;padding:0 40px;}
@@ -25,18 +50,23 @@
   </style>
 </head>
 <body>
+  <!-- Topbar del participante: navegación superior específica -->
   {% include 'partials/participante_topbar.html' %}
   <div class="page-wrap">
+    <!-- Encabezado y divisor principal -->
     <h1 class="page-title">Avisos</h1>
     <div class="divider" aria-hidden="true"></div>
+    <!-- Avisos nuevos desde el último inicio de sesión -->
     {% if avisos_new_count and avisos_new_count > 0 %}
       <div class="alert alert-info mb-3" role="status">
         Tienes {{ avisos_new_count }} aviso{% if avisos_new_count != 1 %}s{% endif %} nuevo{% if avisos_new_count != 1 %}s{% endif %} desde tu último inicio de sesión.
       </div>
     {% endif %}
+    <!-- Advertencia de membresía no aprobada (acceso limitado) -->
     {% if not approved %}
       <div class="warning-box">Tu membresía aún no está aprobada o fue rechazada. Acceso limitado a funciones, pero puedes revisar los avisos del congreso.</div>
     {% endif %}
+    <!-- Lista de avisos publicados por el congreso -->
     {% if avisos %}
       {% for a in avisos %}
         <div class="aviso">
@@ -47,9 +77,11 @@
         </div>
       {% endfor %}
     {% else %}
+      <!-- Estado vacío cuando no hay avisos -->
       <div class="empty">No hay avisos publicados para "{{ congreso.name }}".</div>
     {% endif %}
   </div>
+  <!-- Pie de página del participante -->
   {% include 'partials/footer_participante.html' %}
 </body>
 </html>

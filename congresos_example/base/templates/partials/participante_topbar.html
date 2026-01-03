@@ -1,20 +1,40 @@
+<!--
+  Resumen general:
+  Topbar reutilizable para vistas de participantes. Muestra el logo del
+  congreso (si existe) y enlaces de navegación: Inicio, Talleres, Concursos,
+  Conferencias, Avisos, Perfil y Cerrar sesión. Los enlaces a Talleres,
+  Concursos, Conferencias y Perfil se deshabilitan si la membresía no está
+  aprobada (`approved`), manteniendo siempre accesible "Avisos".
+
+  Accesibilidad: los enlaces marcan el estado actual con `aria-current="page"`
+  y se usan badges con `aria-label` para avisos nuevos. El indicador deslizante
+  (`.nav-indicator`) se mueve bajo el enlace activo o sobre el enlace en hover,
+  con una animación suave controlada por JS y respetando `prefers-reduced-motion`.
+
+  Layout: el `body` usa flex para que el footer quede al fondo cuando el
+  contenido es corto. La barra es sticky y aplica efectos sutiles.
+-->
 {% comment %} Topbar reutilizable para vistas de participantes (sin Encuesta ni Pagar) {% endcomment %}
 <nav class="nav-main">
   {% with curr=request.resolver_match.url_name %}
   {% if congreso and congreso.logo %}
+    <!-- Logo del congreso; enlaza al inicio del participante -->
     <div class="nav-logo-wrap">
       <a href="{% url 'inicio_participante' %}" class="nav-logo-link" aria-label="Inicio del participante">
         <img src="{{ congreso.logo.url }}" alt="{{ congreso.name }}" class="nav-logo" />
       </a>
     </div>
   {% endif %}
+  <!-- Enlace a Inicio; marca aria-current si es la vista actual -->
   <a href="{% url 'inicio_participante' %}"{% if curr == 'inicio_participante' %} aria-current="page"{% endif %}>Inicio</a>
   {% if congreso %}
+    <!-- Enlaces del catálogo; se deshabilitan si `approved` es falso -->
     <a {% if approved %}href="{{ talleres_url }}"{% else %}class="disabled-nav" aria-disabled="true" tabindex="-1"{% endif %}{% if curr in 'part_talleres,part_taller_inscribir' %} aria-current="page"{% endif %}>Talleres</a>
     <a {% if approved %}href="{{ concursos_url }}"{% else %}class="disabled-nav" aria-disabled="true" tabindex="-1"{% endif %}{% if curr in 'part_concursos,part_concurso_inscribir' %} aria-current="page"{% endif %}>Concursos</a>
     <a {% if approved %}href="{{ conferencias_url }}"{% else %}class="disabled-nav" aria-disabled="true" tabindex="-1"{% endif %}{% if curr in 'part_conferencias,part_conferencia_inscribir' %} aria-current="page"{% endif %}>Conferencias</a>
   {% endif %}
   {# Avisos: accesible incluso si la membresía está pendiente o rechazada #}
+  <!-- Enlace a Avisos con badge accesible que muestra cantidad (capado a 9+) -->
   <a href="{% url 'part_avisos' %}"{% if curr == 'part_avisos' %} aria-current="page"{% endif %}>
     Avisos
     {% if avisos_new_count and avisos_new_count > 0 %}
@@ -27,7 +47,9 @@
       {% endwith %}
     {% endif %}
   </a>
+  <!-- Perfil del participante; deshabilitado si `approved` es falso -->
   <a {% if approved %}href="{% url 'part_perfil' %}"{% else %}class="disabled-nav" aria-disabled="true" tabindex="-1"{% endif %}{% if curr == 'part_perfil' %} aria-current="page"{% endif %}>Perfil</a>
+  <!-- Cerrar sesión -->
   <a href="{% url 'logout' %}">Cerrar</a>
   {% endwith %}
   <!-- Indicador deslizante dentro del nav -->
@@ -100,6 +122,7 @@
   }
   
   @media (prefers-reduced-motion: reduce){
+    /* Respeta preferencia del usuario reduciendo animaciones/transiciones */
     .nav-main{ animation:none; }
     .nav-main a, .nav-logo{ transition: none; }
     .nav-main a::after{ transition:none; }
@@ -112,6 +135,7 @@
     var indicator = document.querySelector('.nav-indicator');
     if(!nav || !indicator) return;
 
+    // Devuelve enlaces elegibles (excluye deshabilitados y "Cerrar")
     function eligibleLinks(){
       var links = Array.from(nav.querySelectorAll('a'));
       return links.filter(function(a){
@@ -128,7 +152,7 @@
       return { x: r.left - rn.left, w: r.width };
     }
 
-    // Animación suave por interpolación (lerp)
+    // Animación suave controlada por RAF; respeta reduced-motion
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var posX = 0, posW = 0;
     var targetX = 0, targetW = 0;
@@ -136,11 +160,13 @@
     var SPEED_X = 420; // px/seg para desplazamiento horizontal (más lento)
     var SPEED_W = 650; // px/seg para ajuste de ancho (más lento)
 
+    // Aplica las posiciones al indicador
     function applyStyles(){
       indicator.style.left = Math.max(0, Math.round(posX)) + 'px';
       indicator.style.width = Math.max(0, Math.round(posW)) + 'px';
     }
 
+    // Bucle de animación: mueve X a velocidad constante y ajusta ancho
     function rafStep(ts){
       if(!running){ return; }
       if(!lastTs){ lastTs = ts; }
@@ -163,6 +189,7 @@
       requestAnimationFrame(rafStep);
     }
 
+    // Mueve el indicador hacia el enlace dado; inmediato si reduce-motion
     function moveTo(el, immediate){
       if(!el) return;
       var m = measure(el);
@@ -178,6 +205,7 @@
       if(!running){ running = true; lastTs = 0; requestAnimationFrame(rafStep); }
     }
 
+    // Obtiene el enlace activo (aria-current) o el primero elegible
     function getActive(){
       var current = nav.querySelector('a[aria-current="page"]');
       if(current && !current.classList.contains('disabled-nav')) return current;
@@ -192,6 +220,7 @@
     window.addEventListener('load', function(){ moveTo(getActive(), true); });
     if('requestAnimationFrame' in window){ requestAnimationFrame(function(){ moveTo(getActive(), true); }); }
 
+    // Interacciones: hover/focus mueven el indicador; mouseleave vuelve al activo
     links.forEach(function(a){
       a.addEventListener('mouseenter', function(){ moveTo(a, false); });
       a.addEventListener('focus', function(){ moveTo(a, false); });

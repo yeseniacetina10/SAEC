@@ -1,5 +1,20 @@
+<!--
+  Resumen general:
+  Este parcial define la barra superior del congreso. Incluye:
+  - Botón "burger" que colapsa/expande el sidebar añadiendo/removiendo la clase
+    `sidebar-collapsed` al `<body>`, persistiendo el estado en `localStorage`.
+  - Botón de usuario que abre/cierra un menú de usuario (`#userMenu`) con
+    opciones de perfil y salir; el menú se cierra al hacer click fuera o con
+    la tecla Escape. Se usa `stopPropagation` para evitar cierres involuntarios.
+
+  Al cargar, se intenta restaurar el estado del sidebar desde `localStorage`.
+  Todo el comportamiento está encapsulado en una IIFE para no contaminar el
+  espacio global. El marcado usa atributos `aria-label` y `title` para mejorar
+  accesibilidad, y SVGs inline para los iconos.
+-->
 <div class="topbar">
   <div class="topbar-left">
+    <!-- Botón burger: apertura/cierre del sidebar -->
     <button id="btnBurger" class="icon-btn" aria-label="Abrir menú" title="Menú">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <line x1="3" y1="6" x2="21" y2="6"/>
@@ -8,6 +23,7 @@
       </svg>
     </button>
   </div>
+  <!-- Botón de usuario: despliega/cierra el menú de usuario -->
   <button id="btnUser" class="icon-btn user" aria-label="Usuario" title="Usuario">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -15,6 +31,7 @@
     </svg>
   </button>
 </div>
+<!-- Menú de usuario con avatar/nombre y acciones de perfil/salir -->
 <div id="userMenu" class="user-menu" aria-hidden="true">
   <div class="um-header">
     <span class="avatar"><i class="bi bi-person"></i></span>
@@ -33,17 +50,23 @@
       if(collapsed){ document.body.classList.add('sidebar-collapsed'); }
     }catch(e){}
 
+    // Referencias al botón de usuario y al contenedor del menú
     var userBtn = document.getElementById('btnUser');
     var userMenu = document.getElementById('userMenu');
+    // Utilidad para cerrar el menú si está abierto
     function closeUserMenu(){ if(userMenu) userMenu.classList.remove('open'); }
     if(userBtn && userMenu){
+      // Toggle del menú al hacer click en el botón; evitar propagación
       userBtn.addEventListener('click', function(e){ e.stopPropagation(); userMenu.classList.toggle('open'); });
+      // Cerrar al hacer click en cualquier parte del documento
       document.addEventListener('click', function(){ closeUserMenu(); });
+      // Cerrar con tecla Escape
       document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeUserMenu(); });
+      // Evitar cierre al hacer click dentro del menú
       userMenu.addEventListener('click', function(e){ e.stopPropagation(); });
     }
 
-    // Toggle del sidebar con el botón burger
+    // Toggle del sidebar con el botón burger; persiste estado en localStorage
     var burger = document.getElementById('btnBurger');
     if(burger){
       burger.addEventListener('click', function(){

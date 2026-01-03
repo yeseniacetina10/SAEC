@@ -1,3 +1,30 @@
+<!--
+  ===========================================
+  Resumen general: instructores_vista/ins_taller.html
+  ===========================================
+  Propósito:
+  - Vista para instructores de un taller en modo vista previa o flujo de
+    creación cuando `creation_mode` es verdadero o no hay instancia `taller`.
+
+  Modos y datos esperados:
+  - Vista previa (cuando `taller` y no `creation_mode`): encabezado con acciones
+    (editar, eliminar con permisos, ver lista), switcher de talleres, metadatos,
+    pestañas de "Información"/"Participantes" con listado y campos extra.
+  - Creación: formulario con imagen, título, lugar/horario, cupo y descripción.
+
+  Permisos y seguridad:
+  - Eliminar: sólo `superuser`, `congreso.admin_user` o `taller.instructor` (por id).
+    Formularios protegidos con CSRF y confirmación en acciones destructivas.
+
+  UI y comportamiento:
+  - Sidebar/topbar de instructor desde parciales.
+  - Badge de disponibilidad según inscritos vs capacidad.
+  - Indicador dinámico en pestañas y editor enriquecido (CKEditor) para descripción.
+
+  Scripts clave:
+  - `initDescripcionTaller`: inicializa CKEditor de forma robusta (reintentos si CDN tarda).
+  - Indicador dinámico de pestañas: crea una banda bajo el botón activo/hover.
+-->
 {% load static %}
 <!doctype html>
 <html lang="es">
@@ -9,6 +36,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
   <link rel="stylesheet" href="{% static 'base/css/instructor.css' %}">
+  <!-- Script: inicialización robusta de CKEditor y toggle de pestañas -->
   <script>
     function initDescripcionTaller(){
       const d = document.getElementById('descripcion');
@@ -41,6 +69,7 @@
     });
   </script>
 
+  <!-- Script: indicador dinámico de pestañas -->
   <script>
     document.addEventListener('DOMContentLoaded', function(){
       // Dynamic tabs indicator: create element and position it under active/hovered tab
@@ -102,11 +131,13 @@
   </script>
 </head>
 <body>
+  <!-- Navegación de instructor: sidebar y topbar -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
     {% include 'partials/instructor_topbar.html' %}
 
   {% if taller and not creation_mode %}
+    <!-- Modo vista previa: encabezado con acciones y navegación entre talleres -->
     <div class="container-fluid px-0">
       <section class="hero-banner">
         <div class="hero-row">
@@ -119,7 +150,8 @@
           </div>
           <div class="hero-right">
             <div class="action-grid">
-              {# Botón verde Agregar eliminado: ahora sólo existe el botón dentro de la barra switcher #}
+              <!-- Acciones: editar, eliminar (con permisos), ver lista -->
+              <!-- Botón verde Agregar eliminado: ahora sólo existe el botón dentro de la barra switcher -->
               <a href="{% url 'ins_taller_editar' %}?id={{ taller.id }}" class="btn btn-primary hero-btn-icon" title="Editar taller" aria-label="Editar taller"><i class="bi bi-pencil-square"></i></a>
               {% if request.user.is_superuser or request.user.id == congreso.admin_user_id or request.user.id == taller.instructor_id %}
               <form method="post" action="{% url 'ins_talleres' %}" onsubmit="return confirm('¿Eliminar este taller? Esta acción no se puede deshacer.');" style="margin:0; display:inline-block;">
@@ -136,6 +168,7 @@
           </div>
         </div>
       </section>
+      <!-- Switcher de recursos: navegación entre talleres y agregar nuevo -->
       <div class="resource-switcher" style="margin-left:-40px;margin-right:-40px;width:calc(100% + 80px);">
         <div class="rs-list">
           {% if talleres %}
@@ -156,6 +189,7 @@
               <h1 class="page-title mb-2 m-0">
                 <span class="title-text">{{ taller.title }}</span>
               </h1>
+              <!-- Badge de disponibilidad basado en capacidad vs inscritos -->
               {% if taller_capacidad %}
                 {% if taller_inscritos < taller_capacidad %}
                   <span class="status-badge" style="background:#22c55e; color:#fff;">Disponible</span>
@@ -169,9 +203,11 @@
             <!-- stat-line moved below image into .meta-row to match requested layout -->
           </div>
           <div class="card-surface mt-4">
+            <!-- Imagen opcional del taller -->
             {% if taller.image %}
               <img src="{{ taller.image.url }}" class="taller-image mb-4" alt="{{ taller.title }}" />
             {% endif %}
+            <!-- Metadatos del taller: instructor, lugar/horario y cupo -->
             <div class="meta-row">
               <div class="meta-item">
                 <span class="meta-label">Instructor:</span>
@@ -188,6 +224,7 @@
             </div>
             <div class="desc-offset-left">
               <div class="mb-3">
+                <!-- Pestañas: Información y Participantes -->
                 <div class="tabs-row">
                   <div class="btn-group" role="group">
                       <button type="button" class="btn btn-tabs active" id="btn-info-taller"><i class="bi bi-journal-bookmark-fill"></i> Información</button>
@@ -195,9 +232,11 @@
                     </div>
                 </div>
               </div>
+              <!-- Cuerpo de la descripción (CKEditor) -->
               <div id="taller-info" class="description-body">
                 {{ taller.description|safe }}
               </div>
+              <!-- Listado de participantes con campos extra -->
               <div id="taller-alumnos" class="description-body" style="display:none;">
                 <div class="participants-strip{% if not taller.inscripciones.count %} empty{% endif %}">
                   <div class="ps-title"><span class="ps-dash">–</span> Alumnos inscritos a este taller</div>
@@ -211,6 +250,7 @@
                           <th>Nombre</th>
                           <th>Correo</th>
                           <th>Rol / Cargo / Semestre</th>
+                          <!-- Columnas dinámicas de campos extra -->
                           {% for f in extra_fields %}
                             <th>{{ f.name }}</th>
                           {% endfor %}
@@ -233,6 +273,7 @@
                     </table>
                   </div>
                 {% else %}
+                  <!-- Estado vacío cuando no hay participantes -->
                   <div class="empty">Aún no hay participantes registrados para este taller.</div>
                 {% endif %}
               </div>
@@ -242,6 +283,7 @@
       </div>
     </div>
     {% elif creation_mode %}
+      <!-- Modo creación: formulario para agregar taller -->
       <div class="container-fluid px-0">
         <section class="hero-banner"><h1 class="page-title">Agregar Taller</h1></section>
         <form class="form-card mt-2" method="post" enctype="multipart/form-data">
@@ -283,6 +325,7 @@
         </form>
       </div>
     {% else %}
+      <!-- Fallback de creación: cuando no hay `taller` -->
       <div class="container-fluid px-0">
         <section class="hero-banner"><h1 class="page-title">Agregar Taller</h1></section>
         <form class="form-card mt-2" method="post" enctype="multipart/form-data">
@@ -325,8 +368,10 @@
       </div>
     {% endif %}
 
+    <!-- Pie común de la aplicación -->
     {% include 'partials/footer.html' %}
   </div>
+  <!-- Carga la configuración de toolbar de CKEditor para esta vista -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
 </body>
 </html>

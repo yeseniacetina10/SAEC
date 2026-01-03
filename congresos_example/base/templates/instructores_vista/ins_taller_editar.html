@@ -1,3 +1,26 @@
+<!--
+  ==============================================
+  Resumen general: instructores_vista/ins_taller_editar.html
+  ==============================================
+  Propósito:
+  - Permitir a un instructor editar los datos de un taller existente
+    (imagen, título, lugar/horario, cupo y descripción con editor enriquecido).
+
+  Datos esperados en contexto:
+  - `taller`: instancia con `image`, `title`, `lugar`, `cupo_maximo`, `description`.
+  - `messages`: mensajes del framework de Django para errores/avisos/éxitos.
+
+  Seguridad y accesos:
+  - Formulario protegido con CSRF. La navegación (sidebar/topbar) está en parciales.
+
+  UI y comportamiento:
+  - Cabecera de edición (hero) y formulario con vista previa de imagen actual.
+  - Uso de CKEditor para el campo `descripcion`, inicializado con utilitario común.
+
+  Notas de mantenimiento:
+  - Los comentarios describen intención/visibilidad sin cambiar el comportamiento.
+  - Mantener el include del parcial de CKEditor antes de la inicialización del editor.
+-->
 {% load static %}
 <!doctype html>
 <html lang="es">
@@ -11,10 +34,12 @@
   <link rel="stylesheet" href="{% static 'base/css/instructor.css' %}">
 </head>
 <body>
+  <!-- Layout de instructor: navegación lateral + barra superior -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
     {% include 'partials/instructor_topbar.html' %}
     <div class="container-fluid px-0">
+      <!-- Encabezado de la página de edición -->
       <section class="hero-banner">
         <div class="hero-row">
           <div class="hero-left">
@@ -25,19 +50,23 @@
         </div>
       </section>
       <div class="content-wrapper pt-3 pb-5">
+        <!-- Formulario principal; CSRF protegido -->
         <form method="post" enctype="multipart/form-data" class="form-card">
           {% csrf_token %}
+          <!-- Mensajes de estado: usa m.tags para mapear a clases de alerta; 'error' → danger -->
           {% if messages %}
             {% for m in messages %}
               <div class="alert alert-{% if 'error' in m.tags %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>
             {% endfor %}
           {% endif %}
           <div class="row g-3">
+            <!-- Imagen nueva (opcional) y vista previa de la actual si existe -->
             <div class="col-12">
               <label class="form-label" for="image">Imagen (3MB Máximo)</label>
               <input type="file" id="image" name="image" accept="image/*" />
               {% if taller.image %}<div class="form-hint">Actual: <img src="{{ taller.image.url }}" alt="Imagen" style="height:50px;border-radius:6px;margin-left:8px;" /></div>{% endif %}
             </div>
+            <!-- Título y lugar/horario del taller -->
             <div class="col-md-6">
               <label class="form-label">Nombre del Taller</label>
               <input class="form-control" type="text" name="title" value="{{ taller.title }}" required maxlength="200" />
@@ -46,15 +75,18 @@
               <label class="form-label">Lugar y Horario</label>
               <input class="form-control" type="text" name="lugar" value="{{ taller.lugar }}" maxlength="200" />
             </div>
+            <!-- Capacidad máxima (0 o vacío puede representar sin límite, según backend) -->
             <div class="col-md-4">
               <label class="form-label">Cupo máximo</label>
               <input class="form-control" type="number" name="cupo" min="0" value="{{ taller.cupo_maximo }}" />
             </div>
+            <!-- Descripción enriquecida; se inicializa con CKEditor más abajo -->
             <div class="col-12">
               <label class="form-label">Descripción</label>
               <textarea class="form-control" name="descripcion" id="descripcion" rows="8">{{ taller.description }}</textarea>
             </div>
           </div>
+          <!-- Acciones del formulario: guardar cambios o cancelar al listado -->
           <div class="d-flex gap-2 mt-3">
             <button class="btn btn-primary" type="submit">Guardar Cambios</button>
             <a class="btn btn-outline-secondary" href="{% url 'ins_talleres' %}">Cancelar</a>
@@ -62,9 +94,14 @@
         </form>
       </div>
     </div>
+    <!-- Pie común de la aplicación -->
     {% include 'partials/footer.html' %}
   </div>
+  <!-- Carga la configuración de toolbar de CKEditor para inicializar el editor -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
-  <script>initInstructorEditor('descripcion');</script>
+  <!-- Inicializa CKEditor en el textarea `descripcion`; utilitario proviene del parcial -->
+  <script>
+    initInstructorEditor('descripcion');
+  </script>
 </body>
 </html>

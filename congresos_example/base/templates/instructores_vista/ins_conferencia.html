@@ -1,3 +1,34 @@
+<!--
+  ===============================================
+  Resumen general: instructores_vista/ins_conferencia.html
+  ===============================================
+  Propósito:
+  - Vista para instructores de una conferencia en modo vista previa, o flujo de
+    creación de conferencia cuando `creation_mode` es verdadero o no hay instancia.
+
+  Modos y datos esperados:
+  - Vista previa (cuando `conferencia` y no `creation_mode`): muestra encabezado,
+    acciones (editar, eliminar con permisos, ver lista), switcher para navegar entre
+    conferencias, metadatos, pestañas de "Información"/"Participantes" y listados con
+    campos extra.
+  - Creación: formulario con campos de imagen, título, lugar/horario, cupo y
+    descripción, con CKEditor.
+
+  Permisos y seguridad:
+  - Eliminar se permite sólo a `superuser`, `congreso.admin_user` o
+    `conferencia.instructor` (según IDs). Formularios protegidos con CSRF y confirmación.
+
+  UI y comportamiento:
+  - Sidebar/topbar de instructor desde parciales.
+  - Switcher de recursos para navegar y crear nuevas conferencias.
+  - Badge de disponibilidad según inscritos vs capacidad.
+  - Pestañas con indicador dinámico.
+
+  Scripts clave:
+  - Inicialización robusta de CKEditor (reintentos si el CDN tarda), con
+    `initInstructorEditor` cuando esté disponible.
+  - Indicador dinámico para las pestañas.
+-->
 {% load static %}
 <!doctype html>
 <html lang="es">
@@ -9,6 +40,7 @@
   {% include '_congreso_base_styles.html' %}
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'base/css/instructor.css' %}">
+  <!-- Script: inicialización robusta de CKEditor en descripción de conferencia -->
   <script>
     // Inicialización robusta para asegurar carga de CKEditor aunque el script CDN llegue después
     function initDescripcionConferencia(){
@@ -58,11 +90,13 @@
   </script>
 </head>
 <body>
+  <!-- Navegación de instructor: sidebar y topbar -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
     {% include 'partials/instructor_topbar.html' %}
 
     {% if conferencia and not creation_mode %}
+  <!-- Modo vista previa: encabezado con acciones y navegación entre conferencias -->
   <div class="container-fluid px-0">
     <section class="hero-banner">
       <div class="hero-row">
@@ -75,7 +109,8 @@
         </div>
         <div class="hero-right">
           <div class="action-grid">
-            {# Botón verde Agregar eliminado: se usa el botón dentro de la barra switcher #}
+            <!-- Acciones: editar, eliminar (con permisos), ver lista -->
+            <!-- Botón verde Agregar eliminado: se usa el botón dentro de la barra switcher -->
             <a href="{% url 'ins_conferencia_editar' %}?id={{ conferencia.id }}" class="btn btn-primary hero-btn-icon" title="Editar conferencia" aria-label="Editar conferencia"><i class="bi bi-pencil-square"></i></a>
             {% if request.user.is_superuser or request.user.id == congreso.admin_user_id or request.user.id == conferencia.instructor_id %}
             <form method="post" action="{% url 'ins_conferencias' %}" onsubmit="return confirm('¿Eliminar esta conferencia? Esta acción no se puede deshacer.');" style="margin:0; display:inline-block;">
@@ -92,6 +127,7 @@
         </div>
       </div>
     </section>
+  <!-- Switcher de recursos: navegación entre conferencias y agregar nueva -->
   <div class="resource-switcher" style="margin-left:-40px;margin-right:-40px;width:calc(100% + 80px);">
     <div class="rs-list">
       {% if conferencias %}
@@ -110,6 +146,7 @@
       <div class="title-block mt-2">
             <div class="title-inline">
               <h1 class="page-title mb-2 m-0"><span class="title-text">{{ conferencia.title }}</span></h1>
+                <!-- Badge de disponibilidad según capacidad vs inscritos -->
                 {% if conferencia_capacidad %}
                 {% if conferencia_inscritos < conferencia_capacidad %}
                   <span class="status-badge" style="background:#22c55e; color:#fff;">Disponible</span>
@@ -120,9 +157,11 @@
                 <span class="status-badge" style="background:#22c55e; color:#fff;">Disponible</span>
               {% endif %}
             </div>
+          <!-- Imagen opcional de la conferencia -->
           {% if conferencia.image %}
             <img src="{{ conferencia.image.url }}" class="taller-image mb-4 mt-4" alt="{{ conferencia.title }}" />
           {% endif %}
+          <!-- Metadatos: instructor, lugar/horario y capacidad -->
           <div class="meta-row mb-4">
             <div class="meta-item">
               <span class="meta-label">Instructor:</span>
@@ -143,6 +182,7 @@
           </div>
           <div class="desc-offset-left">
             <div class="mb-3">
+              <!-- Pestañas: Información y Participantes -->
               <div class="tabs-row">
                 <div class="btn-group" role="group">
                   <button type="button" class="btn btn-tabs active" id="btn-info-conferencia"><i class="bi bi-journal-bookmark-fill"></i> Información</button>
@@ -150,9 +190,11 @@
                 </div>
               </div>
             </div>
+            <!-- Cuerpo de la descripción (CKEditor) -->
             <div id="conferencia-info" class="description-body">
               {{ conferencia.description|safe }}
             </div>
+            <!-- Listado de participantes con campos extra -->
             <div id="conferencia-alumnos" class="description-body" style="display:none;">
               <div class="participants-strip{% if not conferencia.inscripciones.count %} empty{% endif %}">
                 <div class="ps-title"><span class="ps-dash">–</span> Alumnos inscritos a esta conferencia</div>
@@ -166,6 +208,7 @@
                         <th>Nombre</th>
                         <th>Correo</th>
                         <th>Rol / Cargo / Semestre</th>
+                        <!-- Columnas dinámicas de campos extra -->
                         {% for f in extra_fields %}
                           <th>{{ f.name }}</th>
                         {% endfor %}
@@ -188,6 +231,7 @@
                   </table>
                 </div>
               {% else %}
+                <!-- Estado vacío cuando no hay participantes -->
                 <div class="empty">Aún no hay participantes registrados para esta conferencia.</div>
               {% endif %}
             </div>
@@ -195,6 +239,7 @@
         </div>
       </div>
     {% elif creation_mode %}
+      <!-- Modo creación: formulario para agregar conferencia -->
       <div class="container-fluid px-0">
         <section class="hero-banner"><h1 class="page-title">Agregar Conferencia</h1></section>
         <form class="form-card mt-2" method="post" enctype="multipart/form-data">
@@ -236,6 +281,7 @@
         </form>
       </div>
 {% else %}
+  <!-- Fallback de creación: cuando no hay `conferencia` -->
   <div class="container-fluid px-0">
     <section class="hero-banner"><h1 class="page-title">Agregar Conferencia</h1></section>
     <form class="form-card mt-2" method="post" enctype="multipart/form-data">
@@ -277,6 +323,7 @@
   </div>
 {% endif %}
 
+    <!-- Pie común de la app -->
     {% include 'partials/footer.html' %}
   </div>
   <script>
@@ -328,6 +375,7 @@
       } catch (err) { console.error('tabs indicator init error', err); }
     })();
   </script>
+  <!-- Carga la configuración de toolbar CKEditor para inicialización en esta página -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
 </body>
 </html>

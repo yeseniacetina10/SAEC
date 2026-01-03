@@ -1,9 +1,21 @@
+<!--
+  IMPORTANTE: Página "participantes.html"
+  Propósito: Gestión de participantes del congreso actual.
+  Aquí el admin puede:
+  - Registrar un nuevo participante, exportar el listado y activar a todos.
+  - Ver/filtrar/paginar/ordenar la lista (JS en cliente) y cambiar estatus por fila.
+  Notas:
+  - Acciones masivas o de eliminación requieren confirmación y/o `is_admin`.
+  - Reutiliza el estilo compartido del módulo: `_congreso_base_styles.html`.
+  - Comentarios agregados solo para documentación; no hay cambios funcionales.
+-->
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Participantes - SAEC</title>
   {% load static extra_filters %}
+  {# Librerías UI: Bootstrap, Icons, fuentes y estilos base compartidos del congreso #}
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -40,9 +52,11 @@
   </style>
 </head>
 <body>
+  {# Sidebar y topbar del módulo de congreso (componentes compartidos) #}
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
     {% include 'partials/congreso_topbar.html' %}
+    {# Hero/encabezado con acciones rápidas para participantes #}
     <section class="hero-banner">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-center mb-2">
@@ -51,14 +65,17 @@
         </div>
         <p class="text-white-50 mb-2">Las modificaciones se guardan automáticamente.</p>
         <div class="d-flex gap-2 mb-2 flex-wrap">
+          {# Acción: alta de nuevo participante #}
           <a href="{% url 'usuario_participante_nuevo' congreso.id %}" class="btn btn-success" title="Registrar nuevo participante" aria-label="Registrar nuevo participante">
             <i class="bi bi-person-plus"></i>
             <span class="visually-hidden">Registrar nuevo participante</span>
           </a>
+          {# Acción: exportar/descargar reporte #}
           <a href="{% url 'participantes_export' congreso.id %}" class="btn btn-light" title="Descargar reporte" aria-label="Descargar reporte">
             <i class="bi bi-download"></i>
             <span class="visually-hidden">Descargar reporte</span>
           </a>
+          {# Acción masiva: activar todos los participantes (solo admin; pide confirmación) #}
           {% if is_admin %}
           <form method="post" class="d-inline" onsubmit="return confirm('{% if total_participantes_no_aprob|default:0 == 0 %}Ya todos están activados. ¿Deseas intentar de nuevo?{% else %}¿Activar a todos los participantes?{% endif %}');">
             {% csrf_token %}
@@ -77,6 +94,7 @@
       </div>
     </section>
 
+    {# Mensajes flash: mapea tags -> clases Bootstrap (danger/warning/success) #}
     {% if messages %}
       <div class="container-fluid px-0 mt-3">
         {% for message in messages %}
@@ -92,6 +110,7 @@
             <span class="es-blue">Mostrando todos los participantes inscritos</span>
           </div>
           <div class="card-body">
+            {# Controles de tabla: tamaño de página y búsqueda en cliente #}
             <div class="table-controls">
               <div class="controls-left">
                 <label for="entriesSelectParticipantes">Mostrar</label>
@@ -109,6 +128,7 @@
               </div>
             </div>
 
+            {# Tabla principal: nombre/correo/rol-cargo-semestre/campos extra/estatus/acciones #}
             <table class="data" id="participantesTable">
               <thead>
                 <tr>
@@ -142,6 +162,7 @@
                         {% endif %}
                       </td>
                       <td>
+                        {# Acciones por fila: cambiar estatus, editar, eliminar (solo admin) #}
                         <form method="post" style="display:inline-flex; align-items:center; gap:6px;">
                           {% csrf_token %}
                           <input type="hidden" name="action" value="set_status" />
@@ -160,12 +181,14 @@
                     </tr>
                   {% endfor %}
                 {% else %}
+                  {# Estado vacío: no hay participantes registrados en este congreso #}
                   <tr>
                     <td colspan="{{ extra_fields_participantes|length|add:5 }}" style="text-align:center; color:#64748b; padding:26px;">No hay participantes registrados en "{{ congreso.name }}".</td>
                   </tr>
                 {% endif %}
               </tbody>
             </table>
+            {# Pie de tabla: info de rango visible y paginación en cliente #}
             <div class="table-footer">
               <div id="participantesInfo" class="text-secondary small"></div>
               <nav aria-label="Paginación de participantes">
@@ -176,11 +199,13 @@
         </div>
       </div>
     </div>
+    {# Footer compartido del módulo #}
     {% include 'partials/footer.html' %}
   </div>
   <script>
     (function(){
-      // Búsqueda + paginación cliente para participantes
+      // Búsqueda + paginación + orden en cliente para participantes
+      // Sin dependencias externas; mantiene DOM en orden al ordenar.
       var search = document.getElementById('tableSearchParticipantes');
       var select = document.getElementById('entriesSelectParticipantes');
       var table = document.getElementById('participantesTable');

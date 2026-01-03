@@ -1,4 +1,25 @@
 <!doctype html>
+<!--
+  Plantilla: taller.html
+
+  Resumen general:
+  - Página para crear un nuevo Taller dentro del congreso activo.
+  - Captura imagen (opcional, máx 3MB), título, "Lugar y Horario",
+    cupo máximo, instructor asignado y descripción (editor enriquecido CKEditor).
+  - Usa Bootstrap 5 y Bootstrap Icons para estilos; muestra mensajes del sistema.
+  - Incluye layout reutilizable: `congreso_sidebar`, `congreso_topbar` y `footer`.
+  - El editor de descripción se inicializa con `initInstructorEditor` si existe;
+    en su defecto, usa `CKEDITOR.replace` y si no está cargado aún, reintenta.
+
+  Contexto esperado (desde la vista):
+  - `congreso`: instancia del congreso actual.
+  - `instructors`: lista de usuarios con rol instructor para desplegar en el selector.
+
+  Flujo principal:
+  1) El usuario completa el formulario y envía; el backend valida y crea el Taller.
+  2) La imagen se envía vía `multipart/form-data`.
+  3) Tras éxito, usualmente se redirige a la lista de talleres del congreso.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -10,6 +31,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
   <style>
+    <!-- Estilos de tarjetas y tipografías para una presentación clara -->
     .form-card{ background:#fff; border:1px solid #e6ebf2; border-radius:12px; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:18px; }
     .breadcrumb-lite{ background:#f7f8fb; border:1px solid #eceff5; padding:10px 14px; border-radius:10px; color:#64748b; }
     .form-label{ font-weight:600; color:#0b1730; display:block; margin-bottom:.375rem; }
@@ -19,40 +41,50 @@
   </style>
 </head>
 <body>
+  <!-- Sidebar del congreso: navegación lateral y accesos -->
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
+    <!-- Barra superior del congreso (título, sesión, acciones) -->
     {% include 'partials/congreso_topbar.html' %}
 
     <div class="container-fluid px-0">
+      <!-- Encabezado de la página -->
       <div class="page-header-card">
         <h1 class="page-title">Agregar Taller</h1>
       </div>
 
+      <!-- Formulario principal: creación de un taller -->
       <form class="form-card mt-3" method="post" enctype="multipart/form-data">
         {% csrf_token %}
+        <!-- Mensajes del sistema (errores/éxitos/avisos) -->
         {% if messages %}
           {% for m in messages %}
             <div class="alert alert-{% if 'error' in m.tags %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>
           {% endfor %}
         {% endif %}
 
+        <!-- Imagen del taller (opcional, máximo 3MB) -->
         <div class="mb-3">
           <label class="form-label" for="image">Imagen (3MB Máximo)</label>
           <input type="file" id="image" name="image" accept="image/*" />
           <div class="form-hint">Opcional. Tamaño máximo 3MB.</div>
         </div>
+        <!-- Título del taller -->
         <div class="mb-3">
           <label class="form-label">Nombre del Taller</label>
           <input class="form-control" type="text" name="title" placeholder="Título" required />
         </div>
+        <!-- Lugar y Horario del taller -->
         <div class="mb-3">
           <label class="form-label">Lugar y Horario</label>
           <input class="form-control" type="text" name="lugar" placeholder="Lugar y horario del taller" />
         </div>
+        <!-- Cupo máximo del taller -->
         <div class="mb-3">
           <label class="form-label">Cupo</label>
           <input class="form-control" type="number" name="cupo" min="0" placeholder="Cupo Máximo del Taller" />
         </div>
+        <!-- Instructor asignado (opcional) -->
         <div class="mb-3">
           <label class="form-label">Instructor</label>
           <select class="form-select" name="instructor_id">
@@ -62,21 +94,28 @@
             {% endfor %}
           </select>
         </div>
+        <!-- Descripción del taller (editor enriquecido) -->
         <div class="mb-3">
           <label class="form-label">Descripción</label>
           <textarea class="form-control" name="descripcion" id="descripcion" rows="8"></textarea>
         </div>
+        <!-- Acciones: cancelar y guardar taller -->
         <div class="d-flex gap-2">
           <a class="btn btn-light" href="{% url 'talleres_list' congreso.id %}">Cancelar</a>
           <button class="btn btn-primary" type="submit">Guardar Taller</button>
         </div>
       </form>
     </div>
+    <!-- Pie de página reutilizable -->
     {% include 'partials/footer.html' %}
   </div>
+  <!-- Toolbar completa para CKEditor (parcial reutilizable) -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
   <script>
-    // Inicialización robusta: reutiliza el mismo toolbar completo que en ins_taller_editar
+    // Inicialización del editor de descripción con estrategia de fallback:
+    // 1) Usa `initInstructorEditor` si existe.
+    // 2) Si está disponible `CKEDITOR`, reemplaza el textarea.
+    // 3) Si aún no está cargado, reintenta tras 150ms.
     function initDescripcionTallerAccion(){
       const el = document.getElementById('descripcion');
       if(!el) return;
@@ -84,6 +123,7 @@
       if(window.CKEDITOR){ CKEDITOR.replace('descripcion',{height:320}); return; }
       setTimeout(initDescripcionTallerAccion,150);
     }
+    // Vincula la inicialización al evento DOMContentLoaded.
     document.addEventListener('DOMContentLoaded', initDescripcionTallerAccion);
   </script>
 </body>

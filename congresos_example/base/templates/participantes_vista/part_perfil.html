@@ -1,4 +1,27 @@
 <!doctype html>
+<!--
+  Plantilla: part_perfil.html
+
+  Resumen general:
+  - Página de perfil del participante con tres secciones principales:
+    1) Datos Públicos (nombre y apellidos, nivel de desempeño y campos extra configurables)
+    2) Cambiar Usuario/Correo (actualiza el email/username de acceso)
+    3) Cambiar Contraseña (con validaciones mínimas y botón de mostrar/ocultar)
+  - Layout dividido: panel izquierdo fijo con el logo del congreso y panel derecho oscuro con los formularios.
+  - Si la membresía no está aprobada, se muestra un aviso y se restringe información detallada.
+  - Usa Bootstrap 5 y Bootstrap Icons; botones azules para alternar visibilidad de contraseñas.
+
+  Contexto esperado (variables desde la vista):
+  - `congreso` (logo y nombre); `approved` (estado de membresía); `messages` (flash).
+  - `levels` (niveles de desempeño) y `membership.performance_level_id`.
+  - `perfil_extra_fields` (campos extra); `extra_values_map` (valores); `apellido_paterno_value`, `apellido_materno_value`.
+  - `request.user` (first_name, email/username).
+
+  Flujo principal:
+  1) Mostrar layout y, si no aprobado, aviso de restricción.
+  2) Formulario de datos públicos con campos nativos y extra dinámicos (excluye apellidos duplicados).
+  3) Formularios de cambio de usuario/correo y de contraseña con toggles de visibilidad.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -8,6 +31,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <style>
+    /* Layout: panel izquierdo (logo) fijo; panel derecho (formularios) sobre fondo oscuro */
     html,body{height:100%;}
     body{overflow:auto;}
     .layout{display:flex;align-items:stretch;}
@@ -29,12 +53,16 @@
     @media (max-width:900px){.layout{flex-direction:column;} .left-side,.right-side{width:100%;} .left-side{position:static;height:auto;} }
   </style>
   <script>
+  // Toggle de visibilidad de contraseña (definición superior). Si hay otra
+  // función con el mismo nombre al final, prevalecerá la última
   function togglePassword(id,btn){const i=document.getElementById(id);const icon=btn.querySelector('i');if(i.type==='password'){i.type='text';icon.classList.replace('bi-eye-slash','bi-eye');}else{i.type='password';icon.classList.replace('bi-eye','bi-eye-slash');}}
   </script>
 </head>
 <body>
+  <!-- Barra superior de navegación del participante -->
   {% include 'partials/participante_topbar.html' %}
   <div class="layout">
+  <!-- Panel izquierdo: logo del congreso con fallback -->
   <div class="left-side">
     {% if congreso and congreso.logo %}
       <img src="{{ congreso.logo.url }}" alt="{{ congreso.name }}" class="logo-img">
@@ -42,19 +70,23 @@
       <img src="{% static 'base/img/SAEC.png' %}?v=2" alt="SAEC" class="logo-img">
     {% endif %}
   </div>
+  <!-- Panel derecho: contenedor de formularios de perfil -->
   <div class="right-side">
     <div class="form-wrap">
       <h2>Perfil</h2>
       <p class="small-muted">Actualiza tu información de cuenta</p>
       {% if not approved %}
+        <!-- Aviso: membresía no aprobada o rechazada -->
         <div class="warning-box">Tu membresía aún no está aprobada o fue rechazada. Información detallada de perfil restringida.</div>
       {% else %}
+        <!-- Mensajes flash de Django (éxito/error) -->
         {% if messages %}
           {% for m in messages %}
             <div class="alert {% if 'error' in m.tags %}alert-danger{% else %}alert-{{ m.tags }}{% endif %}">{{ m }}</div>
           {% endfor %}
         {% endif %}
 
+        <!-- Sección 1: Datos Públicos -->
         <div class="section-block">
           <h3><i class="bi bi-person-badge"></i> Datos Públicos</h3>
           <form method="post">
@@ -64,6 +96,7 @@
           <div class="mb-3"><input class="form-control" name="apellido_paterno" value="{{ apellido_paterno_value }}" placeholder="Apellido Paterno"></div>
           <div class="mb-3"><input class="form-control" name="apellido_materno" value="{{ apellido_materno_value }}" placeholder="Apellido Materno"></div>
           <div class="mb-3">
+            <!-- Selección de nivel de desempeño si existe catálogo -->
             {% if levels %}
               <select name="performance_level_id" class="form-control">
                 <option value="">Selecciona tu nivel de desempeño</option>
@@ -76,9 +109,11 @@
           {% if perfil_extra_fields %}
             <div class="mb-2"><strong>Información adicional</strong></div>
             {% for f in perfil_extra_fields %}
+              {# Evitar duplicar campos de apellidos si existen como extra #}
               {% if f.code != 'apellido_paterno' and f.code != 'apellido_materno' %}
                 <div class="mb-3">
                   <label class="form-label" style="color:#fff;">{{ f.name }}{% if not f.required %} (opcional){% endif %}</label>
+                  <!-- Render dinámico según tipo de campo configurado -->
                   {% if f.field_type == 'text' %}
                     <input class="form-control" type="text" name="extra_{{ f.id }}" value="{{ extra_values_map|get_item:f.id|default:'' }}" {% if f.required %}required{% endif %}>
                   {% elif f.field_type == 'email' %}
@@ -109,6 +144,7 @@
         </div>
 
 
+          <!-- Sección 2: Cambiar Usuario / Correo -->
           <div class="section-block">
             <h3><i class="bi bi-at"></i> Cambiar Usuario / Correo</h3>
             <form method="post">
@@ -118,6 +154,7 @@
             </form>
           </div>
 
+        <!-- Sección 3: Cambiar Contraseña con toggles de visibilidad -->
         <div class="section-block">
           <h3><i class="bi bi-shield-lock"></i> Cambiar Contraseña</h3>
           <form method="post">
@@ -143,6 +180,8 @@
   </div>
   </div>
   <script>
+    // Toggle de visibilidad de contraseña (definición inferior). Esta
+    // definición sobreescribe la superior si ambas están presentes.
     function togglePassword(inputId, btn){const input=document.getElementById(inputId);const icon=btn.querySelector('i');if(input.type==='password'){input.type='text';icon.classList.remove('bi-eye-slash');icon.classList.add('bi-eye');}else{input.type='password';icon.classList.remove('bi-eye');icon.classList.add('bi-eye-slash');}}
   </script>
 </body>

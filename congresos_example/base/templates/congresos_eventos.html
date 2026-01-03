@@ -1,4 +1,13 @@
 <!doctype html>
+<!--
+  Página "Eventos y Congresos" (SAEC)
+  Propósito: listar todos los eventos/congresos existentes y permitir
+  crear nuevos, administrar, editar o eliminar los existentes.
+  - Encabezado con CTA para crear un nuevo evento/congreso.
+  - Tarjetas por congreso con logo/placeholder, título, administrador y
+    primera línea de la descripción.
+  - Acciones por tarjeta: administrar, editar y eliminar (con doble confirmación).
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -122,20 +131,25 @@
   </style>
 </head>
 <body>
+  <!-- Sidebar global de navegación -->
   {% include 'partials/sidebar.html' %}
 
   <!-- Main content -->
   <div class="main">
+    <!-- Topbar global -->
     {% include 'partials/topbar.html' %}
     <section class="hero-banner">
       <div class="hero-content">
-  <h1 class="hero-title">Eventos y Congresos</h1>
+          <!-- Título de sección y acción principal para crear -->
+          <h1 class="hero-title">Eventos y Congresos</h1>
         <div>
+          <!-- Botón para crear un nuevo evento/congreso -->
           <a class="btn-purple" href="{% url 'congreso_evento' %}">Agregar nuevo evento y/o congreso ➜</a>
         </div>
       </div>
     </section>
 
+    <!-- Mensajes del sistema tras acciones (crear/editar/eliminar) -->
     {% if messages %}
       <div class="mt-3">
         {% for message in messages %}
@@ -145,10 +159,12 @@
     {% endif %}
 
     {% if congresos %}
+      <!-- Listado de congresos/eventos en tarjetas -->
       <div class="cards">
         {% for cg in congresos %}
           <div class="card-congreso">
             <div class="card-media">
+              <!-- Logo del congreso o placeholder con inicial -->
               {% if cg.logo %}
                 <img src="{{ cg.logo.url }}" alt="{{ cg.name }}" />
               {% else %}
@@ -156,6 +172,7 @@
               {% endif %}
             </div>
             <div class="card-body">
+              <!-- Título y detalles del administrador y descripción -->
               <div class="card-title">{{ cg.name|upper }}</div>
               <div class="card-sub">
                 <div class="card-admin">
@@ -170,6 +187,7 @@
                 {% endif %}
               </div>
             </div>
+            <!-- Acciones de tarjeta: administrar, editar y eliminar -->
             <div class="card-actions">
               <a class="icon-btn-sm icon-blue" title="Administrar" href="{% url 'inicio_congreso' cg.id %}">
                 <i class="bi bi-gear"></i>
@@ -190,14 +208,17 @@
         {% endfor %}
       </div>
     {% else %}
+      <!-- Estado vacío: cuando no hay eventos/congresos -->
       <div class="empty-state">
         <div class="empty-card">No hay congresos o eventos creados aún.</div>
       </div>
     {% endif %}
+    <!-- Footer global -->
     {% include 'partials/footer.html' %}
   </div>
 
   <script>
+    // Manejo de colapso del sidebar y menú de usuario
     (function(){
       var btn = document.getElementById('btnBurger');
       if(btn){ btn.addEventListener('click', function(){ document.body.classList.toggle('sidebar-collapsed'); }); }
@@ -214,7 +235,7 @@
       }
     })();
 
-    // Doble confirmación al eliminar un congreso
+    // Doble confirmación al eliminar un congreso (acción irreversible)
     function confirmDeleteCongreso(nombre){
       var first = confirm('¿Eliminar el congreso "' + nombre + '"?');
       if(!first) return false;

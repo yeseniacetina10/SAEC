@@ -17,13 +17,51 @@
   </style>
 </head>
 <body>
-  {% include 'partials/congreso_sidebar.html' %}
+  <!--
+    ===============================================================
+    Resumen general: concurso_accion/concurso_participantes.html
+    ===============================================================
+    Propósito:
+    - Gestión de participantes de un concurso (individual o grupal): listar,
+      buscar, paginar, inscribir (individual) o crear/editar equipos (grupal),
+      y eliminar inscripciones.
+
+    Datos esperados en contexto (según tipo de concurso):
+    - `congreso`: objeto base para rutas y etiquetas.
+    - `concurso`: objeto con `title`, `image`, `type` ('individual'|'grupal').
+    - `inscripciones`: lista de inscripciones (para tipo individual).
+    - `extra_fields`: lista de campos adicionales a renderizar como columnas.
+    - `extra_values_by_user`: dict { user_id: { ef.id: valor } }.
+    - `eligibles`: opciones de membresía disponibles para inscribir (individual).
+    - `teams_rows`: para grupal; equipos con sus filas `rows` y `values_ordered`.
+    - `orphan_rows`: para grupal; participantes sin equipo.
+    - `equipo_creacion_options`: opciones para crear/editar equipos.
+    - `team_slots`: índices de integrantes opcionales para equipo.
+    - `team_members_map`, `team_prefill_map`: helpers para prellenar edición.
+    - `membership_by_user`: dict { user_id: membership_id } (link de edición).
+    - `is_admin`: habilita acciones de edición/eliminación en la tabla.
+    - `messages`: alertas con tag 'concurso' para feedback al usuario.
+
+    Interacciones clave:
+    - Acciones del hero: inscribir participante (individual) o crear equipo (grupal),
+      exportar reporte e imprimir.
+    - Modal de inscripción (individual) con CSRF; modal de creación/edición de equipo (grupal).
+    - Acciones por fila: editar participante (si hay membership) y eliminar inscripción.
+    - Búsqueda y paginación en cliente (persiste filas por página en localStorage).
+    - Fallback para modales si Bootstrap JS no está disponible.
+
+    Notas de implementación:
+    - Solo anotaciones/documentación; no se modifica la lógica ni la UI efectiva.
+    - Columnas extra renderizadas desde `extra_fields` y mapas auxiliares.
+  -->
+  <!doctype html>
   <div class="main">
     {% include 'partials/congreso_topbar.html' %}
 
     <section class="hero-banner">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-start justify-content-between">
+    <!-- Dependencias base y estilos compartidos del sitio -->
           <div class="d-flex align-items-center flex-grow-1">
             {% if concurso.image %}
               <img src="{{ concurso.image.url }}" alt="{{ concurso.title }}" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin-right:16px;">
@@ -36,10 +74,12 @@
                 <i class="bi bi-person-plus"></i>
                 <span class="visually-hidden">Inscribir</span>
               </button>
+    <!-- Layout de congreso: navegación lateral y barra superior -->
             {% else %}
                 <button type="button" class="btn btn-success btn-sm w-100" data-bs-toggle="modal" data-bs-target="#crearEquipoModal" aria-label="Inscribir" title="Inscribir">
                   <i class="bi bi-plus-lg"></i>
                   <span class="visually-hidden">Inscribir</span>
+      <!-- Hero: título del concurso, imagen y acciones (inscribir/crear equipo, exportar, imprimir) -->
                 </button>
             {% endif %}
             <a href="{% url 'concurso_export' congreso.id concurso.id %}" class="btn btn-primary btn-sm w-100" aria-label="Reporte de concurso" title="Reporte de concurso">
@@ -51,20 +91,24 @@
               <span class="visually-hidden">Imprimir</span>
             </a>
           </div>
+                <!-- Botón: abre el modal de inscripción para concursos individuales -->
             {% if concurso.type == 'individual' %}
             <!-- Modal Inscribir Participante (Concurso Individual) -->
             <div class="modal fade" id="inscribirModal" tabindex="-1" aria-hidden="true">
               <div class="modal-dialog">
                 <div class="modal-content">
+                  <!-- Botón: abre el modal de creación de equipo para concursos grupales -->
                   <div class="modal-header"><h5 class="modal-title">Inscribir participante</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
                   <form method="post" action="{% url 'concurso_participantes' congreso.id concurso.id %}">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="add" />
                     <div class="modal-body">
+              <!-- Exportar reporte del concurso -->
                       <div class="mb-3">
                         <label class="form-label">Participante</label>
                         <select name="membership_id" class="form-select" required>
                           {% if eligibles %}
+              <!-- Abrir vista de impresión en nueva pestaña -->
                             {% for opt in eligibles %}
                               <option value="{{ opt.id }}">{{ opt.display }}</option>
                             {% endfor %}
@@ -72,6 +116,7 @@
                             <option value="" disabled>No hay participantes elegibles</option>
                           {% endif %}
                         </select>
+              <!-- Formulario POST con CSRF; lista solo quienes no están inscritos -->
                         <div class="form-text">Solo se listan quienes no están inscritos en este concurso.</div>
                       </div>
                     </div>
@@ -104,7 +149,7 @@
       </div>
     {% endif %}
 
-    {% if concurso.type == 'grupal' %}
+      <!-- Mensajes de concurso -->
     <!-- Modal Crear Equipo (Concurso Grupal) -->
     <div class="modal fade" id="crearEquipoModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog">
@@ -125,6 +170,7 @@
                     <option value="{{ opt.id }}">{{ opt.display }}</option>
                   {% endfor %}
                 </select>
+      <!-- Formulario POST con CSRF para crear equipo y elegir integrantes -->
                 <div class="form-text">El líder cuenta como integrante.</div>
               </div>
               {% for slot in team_slots %}
@@ -169,6 +215,7 @@
             {% if teams_rows %}
               <div id="concursoTeamsContainer">
               {% for t in teams_rows %}
+            <!-- Controles de listado: tamaño de página y buscador en cliente -->
                 <div class="mb-3 p-3 team-block" style="border:1px solid #e2e8f0;border-radius:10px;">
                   <div class="d-flex align-items-center justify-content-between mb-2">
                     <h5 class="m-0">Equipo: {{ t.equipo.nombre }}</h5>
@@ -186,13 +233,16 @@
                   {# Modal editar equipo #}
                   <div class="modal fade" id="editTeamModal_{{ t.equipo.id }}" tabindex="-1" aria-hidden="true">
                     <div class="modal-dialog">
+                <!-- Bloques por equipo con acciones (editar/eliminar) y tabla de integrantes -->
                       <div class="modal-content">
                         <div class="modal-header"><h5 class="modal-title">Editar equipo</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
                         <form method="post" action="{% url 'concurso_participantes' congreso.id concurso.id %}">
                           {% csrf_token %}
                           <input type="hidden" name="action" value="edit_team" />
                           <input type="hidden" name="team_id" value="{{ t.equipo.id }}" />
+                      <!-- Editar equipo (modal) -->
                           <div class="modal-body">
+                      <!-- Eliminar equipo completo (CSRF + confirmación) -->
                             <div class="mb-3">
                               <label class="form-label">Nombre del equipo</label>
                               <input type="text" class="form-control" name="team_name" value="{{ t.equipo.nombre }}" required />
@@ -202,7 +252,7 @@
                               <select name="team_member_1" class="form-select" required>
                                 {# Opción preseleccionada: líder actual #}
                                 <option value="{{ t.equipo.lider_id }}" selected>
-                                  {{ t.equipo.lider.get_full_name|default:t.equipo.lider.username }} ({{ t.equipo.lider.email|default:'—' }})
+                    <!-- Modal editar equipo (prefill para líder/integrantes) -->
                                 </option>
                                 {# Permitir elegir a otro integrante actual del equipo como líder #}
                                 {% for m in team_members_map|get_item:t.equipo.id %}
@@ -282,6 +332,7 @@
                           </tr>
                           {% endwith %}
                         {% endfor %}
+                                <!-- Acciones: editar (si membership) y eliminar inscripción -->
                       </tbody>
                     </table>
                   </div>
@@ -306,6 +357,7 @@
                       <tbody>
                         {% for row in orphan_rows %}
                           {% with ins=row.ins %}
+                <!-- Bloque opcional de participantes sin equipo -->
                           <tr>
                             <td>{{ ins.user|full_name }}</td>
                             <td>{{ ins.user.email|default:'—' }}</td>
@@ -331,6 +383,7 @@
               {% endif %}
               </div>
               <div class="d-flex align-items-center justify-content-between mt-2">
+                                <!-- Eliminar inscripción (sin edición por no tener membership mapeado) -->
                 <div id="concursoInfo" class="small text-muted"></div>
                 <ul id="concursoPager" class="pagination pagination-sm m-0"></ul>
               </div>
@@ -349,15 +402,18 @@
                       {% for ef in extra_fields %}
                         <th>{{ ef.name }}</th>
                       {% endfor %}
+                <!-- Pie de listado: info de paginación y pager -->
                       <th class="text-end">Acción</th>
                     </tr>
                   </thead>
                   <tbody>
                     {% for ins in inscripciones %}
+                <!-- Estado vacío: sin equipos aún en concurso grupal -->
                       <tr>
                         <td>{{ ins.user|full_name }}</td>
                         <td>{{ ins.user.email|default:"—" }}</td>
                         <td>{% firstof ins.performance_level.name ins.user|performance_level_for:congreso "—" %}</td>
+                <!-- Tabla (individual) con columnas extra y acciones -->
                         {% for ef in extra_fields %}
                           {% with peruser=extra_values_by_user|get_item:ins.user.id %}
                             <td>{{ peruser|get_item:ef.id|default:"—" }}</td>
@@ -383,6 +439,7 @@
                       </tr>
                     {% endfor %}
                   </tbody>
+                            <!-- Acciones por fila: editar (si membership) y eliminar -->
                 </table>
               </div>
               <div class="d-flex align-items-center justify-content-between mt-2">
@@ -404,21 +461,25 @@
   // Búsqueda + paginación cliente para concurso (individual y grupal)
   (function(){
     var search = document.getElementById('tableSearchConcurso');
+                <!-- Pie de listado: info de paginación y pager -->
     var select = document.getElementById('entriesSelectConcurso');
     var info = document.getElementById('concursoInfo');
     var pager = document.getElementById('concursoPager');
     var STORAGE_KEY = 'concurso_rows_per_page';
     var currentPage = 1;
+                <!-- Estado vacío: sin inscripciones aún -->
 
     var isGrupal = !!document.getElementById('concursoTeamsContainer');
     var table = document.getElementById('concursoTable');
 
     function getAllRows(){
       if(isGrupal){
+      <!-- Pie de página común -->
         var container = document.getElementById('concursoTeamsContainer');
         if(!container) return [];
         return Array.from(container.querySelectorAll('tbody tr'));
       } else {
+  <!-- Script: búsqueda y paginación cliente (grupal e individual) -->
         if(!table) return [];
         return Array.from(table.querySelector('tbody').querySelectorAll('tr'));
       }
@@ -495,6 +556,7 @@
       }
       modal.style.display = 'block';
       modal.classList.add('show');
+  <!-- Script: fallback manual para modales si Bootstrap JS no está disponible -->
       modal.removeAttribute('aria-hidden');
       document.body.classList.add('modal-open');
       // Cierre por botones

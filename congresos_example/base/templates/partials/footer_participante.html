@@ -1,3 +1,19 @@
+<!--
+  Resumen general:
+  Parcial de footer para vistas de participantes. Define un pie de página
+  discreto y legible con un esquema de color más grisáceo, tipografía pequeña y
+  ligera. Está pensado para layouts con `display:flex` en el `<body>` o contenedor
+  principal: el `margin-top:auto` hace que el footer se "pegue" al fondo como
+  sticky dentro de ese flujo flex.
+
+  Accesibilidad: el elemento `<footer>` usa `role="contentinfo"` para expresar
+  semánticamente que contiene información del sitio. Responsivo: se ajusta el
+  tamaño y padding en pantallas <= 640px.
+
+  Uso: incluir este parcial al final del contenido de páginas de participantes.
+  Si el layout no utiliza flex, el `margin-top:auto` no hará efecto; en ese caso
+  se puede controlar la posición con CSS externo o ajustar el contenedor.
+-->
 {% comment %} Footer específico para vistas de participantes {% endcomment %}
 <style>
   /* Un poco más grisáceo y texto más pequeño y translúcido */
@@ -12,10 +28,12 @@
     font-weight:500;  /* un poco menos grueso */
     letter-spacing:.2px;
   }
+  /* Ajustes responsive para móviles: reduce tamaño y padding en <= 640px */
   @media (max-width:640px){
     .participant-footer{font-size:.80rem;padding:14px 8px;}
   }
 </style>
+<!-- Footer semántico del participante; `role=contentinfo` mejora accesibilidad -->
 <footer class="participant-footer" role="contentinfo">
   Sistema de Administración de Eventos y Congresos (SAEC)
 </footer>

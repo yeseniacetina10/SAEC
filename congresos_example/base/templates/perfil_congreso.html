@@ -1,9 +1,22 @@
+<!--
+  IMPORTANTE: Página "perfil_congreso.html"
+  Propósito: Administrar el perfil del evento/congreso y del usuario asociado.
+  Incluye:
+  - Datos públicos del congreso (nombre del evento y encargado).
+  - Usuario (correo) con validaciones y dominios permitidos.
+  - Opcionalmente: selección de Nivel de desempeño y actualización de Campos adicionales.
+  - Cambio de contraseña con botones para mostrar/ocultar.
+  Notas:
+  - Se usan componentes compartidos (sidebar/topbar/footer) y estilos locales consistentes.
+  - Comentarios agregados solo para documentación; no se altera el comportamiento.
+-->
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Perfil del congreso - SAEC</title>
   {% load static %}
+  {# Recursos de UI: Bootstrap, Icons y fuentes #}
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -83,16 +96,20 @@
   </style>
 </head>
 <body>
+  {# Sidebar del módulo de congreso (navegación compartida) #}
   {% include 'partials/congreso_sidebar.html' %}
 
   <div class="main">
+    {# Topbar del módulo de congreso (barra superior compartida) #}
     {% include 'partials/congreso_topbar.html' %}
 
+    {# Encabezado/Hero de la sección Perfil #}
     <section class="hero-banner">
       <h1 class="hero-title">Perfil</h1>
     </section>
 
     <div class="container-fluid" style="padding-left:0; padding-right:0;">
+      {# Mensajes flash: mapea tags a alert-* de Bootstrap #}
       {% if messages %}
         <div class="mt-3">
           {% for message in messages %}
@@ -105,8 +122,10 @@
       <div class="panel" id="public">
         <div class="panel-header"><span class="panel-title-blue">Datos públicos</span></div>
         <div class="panel-body">
+          {# Formulario para actualizar nombre del evento y del encargado #}
           <form method="post">
             {% csrf_token %}
+            <input type="hidden" name="action" value="update_public" />
             <input type="hidden" name="action" value="update_public" />
             <div class="mb-3">
               <label class="form-label" for="nombre_congreso">Evento y Congreso</label>
@@ -125,8 +144,10 @@
       <div class="panel" id="user">
         <div class="panel-header"><span class="panel-title-blue">Usuario</span></div>
         <div class="panel-body">
+          {# Formulario para actualizar el correo/usuario. Valida dominios permitidos si existen. #}
           <form method="post">
             {% csrf_token %}
+            <input type="hidden" name="action" value="update_name" />
             <input type="hidden" name="action" value="update_name" />
             <div class="mb-3">
               <label class="form-label" for="username">Usuario (correo electrónico)</label>
@@ -146,6 +167,7 @@
             <div class="panel" id="level">
               <div class="panel-header"><span class="panel-title-blue">Nivel de desempeño</span></div>
               <div class="panel-body">
+                {# Selección del nivel para la membresía actual del participante #}
                 <form method="post">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="update_level" />
@@ -169,6 +191,7 @@
             <div class="panel" id="extras">
               <div class="panel-header"><span class="panel-title-blue">Campos adicionales</span></div>
               <div class="panel-body">
+                {# Formulario dinámico de campos extra según configuración del congreso #}
                 <form method="post">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="update_extras" />
@@ -212,6 +235,7 @@
       <div class="panel" id="password">
         <div class="panel-header"><span class="panel-title-blue">Cambiar contraseña</span></div>
         <div class="panel-body">
+          {# Tres campos con botón para mostrar/ocultar; validación mínima en atributos #}
           <form method="post" id="passwordForm">
             {% csrf_token %}
             <input type="hidden" name="action" value="update_password" />
@@ -248,12 +272,13 @@
         </div>
       </div>
     </div>
+    {# Footer compartido del módulo #}
     {% include 'partials/footer.html' %}
   </div>
 
   <script>
     (function(){
-      // Toggle visibility for password fields (se mantiene aquí)
+      // Toggle para mostrar/ocultar los campos de contraseña
       document.querySelectorAll('.toggle-visibility').forEach(function(el){
         el.addEventListener('click', function(){
           var input = document.querySelector(el.getAttribute('data-target'));

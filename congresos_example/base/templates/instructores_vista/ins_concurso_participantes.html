@@ -1,23 +1,43 @@
 {% load static extra_filters %}
 <!doctype html>
+<!--
+  Resumen general:
+  Vista de participantes de un Concurso para el Instructor. Muestra:
+  - Encabezado con el título del concurso y botón para imprimir (navega en una
+    pestaña nueva con `rel="noopener"`).
+  - Mensajes de éxito filtrados por tags del módulo "concurso".
+  - Listado de equipos y sus integrantes cuando el concurso es grupal, con
+    edición del equipo mediante modal y opción de eliminar equipo/miembros.
+  - Sección "Sin equipo" para inscritos sin asignación de equipo.
+  - Listado plano de inscripciones cuando es concurso individual.
+
+  Incluye columnas para campos extra configurados en el congreso. Al final se
+  integra un fallback de modales si Bootstrap JS no está disponible, para abrir
+  y cerrar diálogos de forma básica.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Participantes del Concurso (Instructor)</title>
+  <!-- Framework CSS e iconos -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Estilos base del congreso e instructor -->
   {% include '_congreso_base_styles.html' %}
   <link rel="stylesheet" href="{% static 'base/css/instructor.css' %}">
 </head>
 <body>
+  <!-- Navegación lateral/superior del Instructor -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
     {% include 'partials/instructor_topbar.html' %}
     <section class="hero-banner">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-start justify-content-between">
+          <!-- Título del concurso -->
           <h2 class="hero-title me-3 flex-grow-1" style="font-size:1.6rem;">{{ concurso.title }}</h2>
+          <!-- Botón imprimir (abre en nueva pestaña; seguridad con rel=noopener) -->
           <div class="d-grid gap-2" style="min-width:220px;">
             <a href="{% url 'concurso_participantes_print' congreso.id concurso.id %}" class="btn btn-dark btn-lg w-100" aria-label="Imprimir" title="Imprimir" target="_blank" rel="noopener">
               <i class="bi bi-printer"></i>
@@ -27,6 +47,7 @@
         </div>
       </div>
     </section>
+      <!-- Mensajes de éxito asociados a acciones del concurso -->
       {# Mensajes de éxito del módulo concursos #}
       {% if messages %}
         <div class="container-fluid px-0">
@@ -41,6 +62,7 @@
       <div class="panel"><div class="panel-header"><span class="panel-title-blue">Participantes inscritos al concurso</span></div>
         <div class="panel-body">
           {% if concurso.type == 'grupal' %}
+            <!-- Vista para concursos grupales: equipos con integrantes -->
             {% if teams_rows %}
               {% for t in teams_rows %}
                 <div class="mb-3 p-3" style="border:1px solid #e2e8f0;border-radius:10px;">
@@ -48,7 +70,9 @@
                     <h5 class="m-0">Equipo: {{ t.equipo.nombre }}</h5>
                     <div class="d-flex align-items-center gap-2">
                       {% if puede_remover %}
+                        <!-- Editar equipo (abre modal) -->
                         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editTeamModal_{{ t.equipo.id }}"><i class="bi bi-pencil-square"></i></button>
+                        <!-- Eliminar equipo completo (con confirmación) -->
                         <form method="post" onsubmit="return confirm('¿Eliminar el equipo completo? Se quitarán todas sus inscripciones.');">
                           {% csrf_token %}
                           <input type="hidden" name="action" value="remove_team" />
@@ -60,6 +84,7 @@
                   </div>
                   {# Modal editar equipo (Instructor) #}
                   {% if puede_remover %}
+                  <!-- Modal para editar el nombre del equipo y seleccionar integrantes -->
                   <div class="modal fade" id="editTeamModal_{{ t.equipo.id }}" tabindex="-1" aria-hidden="true">
                     <div class="modal-dialog">
                       <div class="modal-content">
@@ -75,6 +100,7 @@
                             </div>
                             <div class="mb-2">
                               <label class="form-label">Integrante #1 (Líder)</label>
+                              <!-- Selección del líder: preseleccionado, permite cambiar si hay opciones -->
                               <select name="team_member_1" class="form-select" required>
                                 <option value="{{ t.equipo.lider_id }}" selected>
                                   {{ t.equipo.lider.get_full_name|default:t.equipo.lider.username }} ({{ t.equipo.lider.email|default:'—' }})
@@ -93,6 +119,7 @@
                               {% for slot in team_slots %}
                                 <div class="mb-2">
                                   <label class="form-label">Integrante #{{ slot }}</label>
+                                  <!-- Integrantes adicionales con preselección si existe -->
                                   <select name="team_member_{{ slot }}" class="form-select">
                                     {% with pre=team_prefill_map|get_item:t.equipo.id %}
                                       {% if pre|get_item:slot %}
@@ -117,6 +144,7 @@
                     </div>
                   </div>
                   {% endif %}
+                  <!-- Tabla de integrantes del equipo con campos extra por columna -->
                   <div class="table-responsive">
                     <table class="table table-striped align-middle">
                       <thead>
@@ -138,6 +166,7 @@
                             {% for val in row.values_ordered %}<td>{{ val|default:'' }}</td>{% endfor %}
                             <td class="text-end">
                               {% if puede_remover %}
+                              <!-- Quitar participante del concurso (confirmación) -->
                               <form method="post" style="display:inline;" onsubmit="return confirm('¿Quitar participante de este concurso?');">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="remove" />
@@ -156,6 +185,7 @@
                   </div>
                 </div>
               {% endfor %}
+              <!-- Participantes sin equipo asignado -->
               {% if orphan_rows %}
                 <div class="mb-3 p-3" style="border:1px dashed #e2e8f0;border-radius:10px;">
                   <div class="d-flex align-items-center justify-content-between mb-2">
@@ -204,6 +234,7 @@
               <div class="empty">Aún no hay equipos registrados para este concurso.</div>
             {% endif %}
           {% else %}
+            <!-- Vista para concursos individuales: tabla de inscripciones -->
             {% if inscripciones %}
               <div class="table-responsive">
                 <table class="table table-striped align-middle">
@@ -253,6 +284,7 @@
         </div>
       </div>
     </div>
+    <!-- Pie común de la aplicación -->
     {% include 'partials/footer.html' %}
   </div>
 </body>
@@ -260,10 +292,13 @@
 <script>
   // Fallback para abrir/cerrar modales cuando Bootstrap JS no está cargado (instructor)
   (function(){
+    // Detecta si Bootstrap.Modal está disponible
     function hasBootstrap(){ return typeof bootstrap !== 'undefined' && bootstrap.Modal; }
     if (hasBootstrap()) return;
+    // Encuentra triggers con data-bs-toggle="modal" y data-bs-target
     var triggers = document.querySelectorAll('[data-bs-toggle="modal"][data-bs-target]');
     if(!triggers.length) return;
+    // Abre modal: crea backdrop si falta, muestra y gestiona cierre interno y por Escape
     function openModal(modal){
       if(!modal) return;
       var id = modal.getAttribute('id') || ('modal-' + Date.now());
@@ -289,6 +324,7 @@
       function onEsc(ev){ if(ev.key === 'Escape'){ closeModal(modal); document.removeEventListener('keydown', onEsc);} }
       document.addEventListener('keydown', onEsc);
     }
+    // Cierra modal y elimina backdrop si existe
     function closeModal(modal){
       var id = modal.getAttribute('id');
       var backdrop = document.getElementById(id + '-backdrop');
@@ -298,6 +334,7 @@
       document.body.classList.remove('modal-open');
       if(backdrop) backdrop.remove();
     }
+    // Conecta triggers para abrir modales con el fallback
     triggers.forEach(function(btn){
       btn.addEventListener('click', function(ev){
         ev.preventDefault();

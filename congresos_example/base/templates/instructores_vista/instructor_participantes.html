@@ -1,3 +1,35 @@
+<!--
+  ===============================================================
+  Resumen general: instructores_vista/instructor_participantes.html
+  ===============================================================
+  Propósito:
+  - Pantalla de selección para que el instructor elija un recurso (taller,
+    conferencia o concurso) y navegue a su lista de participantes.
+
+  Datos esperados en contexto:
+  - `recurso_rows`: colección de tarjetas; cada `r` contiene:
+    - `r.tipo`: 'taller' | 'conferencia' | 'concurso'.
+    - `r.titulo`, `r.url`.
+    - `r.obj`: modelo con `image`, `lugar`, `cupo_maximo`, y en concursos
+      `type` ('individual'|'grupal'), `numero_equipos`, `max_por_equipo`.
+    - `r.inscritos`: total de inscritos (o por equipo para individuales).
+    - `r.equipos_inscritos`: para concursos grupales.
+
+  UI y comportamiento:
+  - Incluye navegación de instructor (sidebar/topbar) y un hero con título.
+  - Tarjetas con imagen, título, metadatos, extracto de descripción y estado
+    de disponibilidad calculado.
+  - Botón de acción lleva a la vista detallada de participantes del recurso.
+
+  Reglas de disponibilidad (badge):
+  - Concursos grupales: si `numero_equipos` está definido y `equipos_inscritos`
+    >= `numero_equipos` → "No Disponible"; en otro caso, "Disponible".
+  - Resto de recursos: si hay `cupo_maximo` y `inscritos` >= `cupo_maximo`
+    → "No Disponible"; si no, "Disponible".
+
+  Accesibilidad y estilos:
+  - Imágenes con `alt`, estructura semántica simple, y tarjetas responsivas.
+-->
 <!doctype html>
 <html lang="es">
 <head>
@@ -24,9 +56,11 @@
   </style>
 </head>
 <body>
+  <!-- Layout de instructor: navegación lateral y barra superior -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main" style="padding:0 40px 40px 40px;">
     {% include 'partials/instructor_topbar.html' %}
+    <!-- Hero con icono y título de sección -->
     <section class="hero-banner" style="margin-left:-40px; margin-right:-40px; width:calc(100% + 80px);">
       <div class="container-fluid px-0">
         <div class="d-flex align-items-center gap-3">
@@ -38,13 +72,17 @@
     </section>
     <div class="container-fluid px-0 py-4">
       {% if recurso_rows %}
+        <!-- Grid de tarjetas de recursos (taller, conferencia, concurso) -->
         <div class="sel-grid">
           {% for r in recurso_rows %}
             <div class="sel-card">
+              <!-- Media opcional del recurso -->
               {% if r.obj.image %}
                 <img class="sel-media" src="{{ r.obj.image.url }}" alt="{{ r.titulo }}" />
               {% endif %}
+              <!-- Título del recurso -->
               <h2 class="sel-title">{{ r.titulo }}</h2>
+              <!-- Metadatos y extracto de descripción -->
               <div class="sel-meta">
                 <div><strong>{% if r.tipo == 'taller' %}Taller{% elif r.tipo == 'concurso' %}Concurso{% else %}Conferencia{% endif %}</strong></div>
                 {% if r.obj.lugar %}<div><strong>Lugar:</strong> {{ r.obj.lugar }}</div>{% endif %}
@@ -54,6 +92,7 @@
               </div>
               <div class="work-divider"></div>
               <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <!-- Estadísticas de inscritos y disponibilidad -->
                 <div class="stat"><i class="bi bi-people"></i>
                   {% if r.tipo == 'taller' %}
                     {{ r.inscritos }} inscritos de {{ r.obj.cupo_maximo|default:35 }}
@@ -70,6 +109,7 @@
                     {{ r.inscritos }} inscritos
                   {% endif %}
                 </div>
+                <!-- Badge de disponibilidad: reglas por tipo (grupal vs. cupo) -->
                 {% if r.tipo == 'concurso' and r.obj.type == 'grupal' %}
                   {% if r.obj.numero_equipos and r.equipos_inscritos >= r.obj.numero_equipos %}
                     <span class="status-badge" style="background:#ef4444;">No Disponible</span>
@@ -84,6 +124,7 @@
                   {% endif %}
                 {% endif %}
               </div>
+              <!-- Acción: ir al listado de participantes del recurso -->
               <div class="mt-3 d-flex gap-2 icon-actions">
                 <a href="{{ r.url }}" class="btn btn-primary" title="Ver participantes" aria-label="Ver participantes">
                   <i class="bi bi-people"></i>
@@ -93,12 +134,14 @@
           {% endfor %}
         </div>
       {% else %}
+        <!-- Estado vacío: no hay recursos disponibles para el instructor -->
         <div class="empty" style="background:#fff; border:1px solid #e6ebf2; border-radius:12px; padding:40px; text-align:center; box-shadow:0 6px 18px rgba(15,23,42,0.05);">
           <h3 style="margin:0 0 12px; font-weight:600; color:#0b1730;">Sin recursos</h3>
           <p style="margin:0; color:#64748b;">Aún no tienes talleres, concursos o conferencias creados en este congreso.</p>
         </div>
       {% endif %}
     </div>
+    <!-- Pie de página común -->
     {% include 'partials/footer.html' %}
   </div>
 </body>

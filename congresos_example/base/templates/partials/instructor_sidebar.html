@@ -1,4 +1,17 @@
 {% load static %}
+<!--
+  Resumen general:
+  Sidebar para el área de Instructor con estética coherente al área de congreso.
+  Incluye la marca SAEC y enlaces de navegación agrupados: "Evento y Congreso",
+  acceso a "Participantes" y sección de "Perfil". Los submenús se pueden abrir
+  y cerrar (toggler tipo acordeón) y su estado se persiste en `localStorage` con
+  el prefijo `ins-sb:`.
+
+  Comportamiento responsive: en escritorio el sidebar es sticky y de altura
+  completa (`height:100vh`); en móvil (≤ 992px) funciona como off-canvas que se
+  oculta/expone mediante la clase `sidebar-collapsed` aplicada al `<body>`.
+  El script al final maneja el acordeón y la persistencia de estado abierto.
+-->
 <!-- Sidebar para Instructor con misma estética que el área de congreso (única fuente en partials) -->
 <style>
 /* Estilos coherentes con área general */
@@ -19,6 +32,7 @@
 .link-toggle{ display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
 .link-toggle .chev{ margin-left:auto; color:#94a3b8; transition: transform .18s ease; }
 .link-toggle.open .chev{ transform: rotate(90deg); }
+ /* Estado colapsado del sidebar (se controla desde el topbar/burger) */
 body.sidebar-collapsed .sidebar{ flex-basis:0; width:0; min-width:0; padding:0; border-right:none; overflow:hidden; }
 /* Off-canvas en móvil: el sidebar se desliza */
 @media (max-width: 992px){
@@ -27,37 +41,46 @@ body.sidebar-collapsed .sidebar{ flex-basis:0; width:0; min-width:0; padding:0; 
 }
 </style>
 <div class="sidebar">
+	<!-- Marca SAEC: enlace al inicio del área de Instructor -->
 	<div class="sidebar-top" style="padding:4px 2px 4px 2px; margin:-14px 0 0 -12px;">
 		<a class="brand" href="{% url 'inicio_instructor' %}"><img src="{% static 'base/img/SAEC.png' %}?v=2" alt="SAEC" style="height:85px; width:auto; display:block;" /></a>
 	</div>
 		<div class="sidebar-divider"></div>
 
+		<!-- Sección de administración: enlaces principales del evento/congreso -->
 		<div class="section" style="margin-top:4px;">ADMINISTRAR</div>
 	<a class="nav-item {% if request.resolver_match.view_name == 'inicio_instructor' %}active{% endif %}" href="{% url 'inicio_instructor' %}"><i class="bi bi-house"></i> <span>Inicio</span></a>
 
 	{% with url_name=request.resolver_match.url_name %}
+	<!-- Toggle del grupo "Evento y Congreso"; abre si la vista coincide -->
 	<div class="nav-item link-toggle {% if url_name in 'ins_talleres,ins_concursos,ins_conferencias' %}open{% endif %}" data-target="#sb-ins-congreso">
 		<i class="bi bi-folder"></i> <span>Evento y Congreso</span> <i class="bi bi-chevron-right chev"></i>
 	</div>
+	<!-- Submenú del grupo con id estable para persistir estado en localStorage (prefijo ins-sb:) -->
 	<div id="sb-ins-congreso" class="submenu {% if url_name in 'ins_talleres,ins_concursos,ins_conferencias' %}open{% endif %}">
 		<a class="nav-item {% if url_name == 'ins_talleres' %}active{% endif %}" href="{% url 'ins_talleres' %}">Talleres</a>
 		<a class="nav-item {% if url_name == 'ins_concursos' %}active{% endif %}" href="{% url 'ins_concursos' %}">Concursos</a>
 		<a class="nav-item {% if url_name == 'ins_conferencias' %}active{% endif %}" href="{% url 'ins_conferencias' %}">Conferencias</a>
 	</div>
 
+	<!-- Enlace directo a la vista de participantes (lista) -->
 	<a class="nav-item {% if request.resolver_match.view_name == 'instructor_participantes' %}active{% endif %}" href="{% url 'instructor_participantes' %}"><i class="bi bi-people"></i> <span>Participantes</span></a>
 
+	<!-- Sección de perfil del instructor -->
 	<div class="section">PERFIL</div>
 	<a class="nav-item {% if request.resolver_match.view_name == 'instructor_perfil' %}active{% endif %}" href="{% url 'instructor_perfil' %}"><i class="bi bi-person"></i> <span>Perfil</span></a>
 	<a class="nav-item" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> <span>Salir</span></a>
 
+	<!-- Pie del sidebar con información del usuario autenticado -->
 	<div style="margin-top:auto; font-size:0.8rem; color:#aaa;">Logeado como: {{ request.user.username }}<br>Sistema de Administración de Congresos</div>
 	{% endwith %}
 </div>
 
 <script>
 (function(){
+	// Obtiene todos los toggles de grupos del sidebar
 	var toggles = document.querySelectorAll('.link-toggle');
+	// Aplica el estado abierto/cerrado y lo persiste en localStorage con prefijo `ins-sb:`
 	function applyState(el, open){
 		var target = document.querySelector(el.getAttribute('data-target'));
 		if(!target) return;
@@ -65,6 +88,7 @@ body.sidebar-collapsed .sidebar{ flex-basis:0; width:0; min-width:0; padding:0; 
 		el.classList.toggle('open', !!open);
 		try{ localStorage.setItem('ins-sb:'+ (target.id||''), open ? 'open':'closed'); }catch(e){}
 	}
+	// Cierra otros submenús cuando se abre uno (comportamiento acordeón)
 	function closeOthers(except){
 		toggles.forEach(function(other){
 			if(other === except) return;
@@ -77,6 +101,7 @@ body.sidebar-collapsed .sidebar{ flex-basis:0; width:0; min-width:0; padding:0; 
 			}
 		});
 	}
+	// Inicializa estado desde localStorage o por enlace activo
 	toggles.forEach(function(el){
 		var target = document.querySelector(el.getAttribute('data-target'));
 		if(!target) return;
@@ -85,6 +110,7 @@ body.sidebar-collapsed .sidebar{ flex-basis:0; width:0; min-width:0; padding:0; 
 		var hasActive = !!target.querySelector('.nav-item.active');
 		var shouldOpen = (stored === 'open') || (stored === null && (hasActive || el.classList.contains('open') || target.classList.contains('open')));
 		applyState(el, shouldOpen);
+		// Al hacer click, abre/cierra; si abre, cierra los otros submenús
 		el.addEventListener('click', function(){
 			var willOpen = !target.classList.contains('open');
 			if(willOpen) closeOthers(el);

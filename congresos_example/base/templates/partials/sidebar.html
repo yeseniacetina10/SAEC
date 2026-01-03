@@ -1,11 +1,26 @@
 {% load static %}
+<!--
+  Resumen general:
+  Sidebar común para el área principal. Muestra la marca SAEC con enlace a
+  "Inicio" y una sección que indica el rol del usuario (Instructor, Participante
+  o Administrador). Los enlaces del grupo de configuración y de "Eventos y
+  Congresos" se muestran sólo si NO está en modo de administrador con alcance
+  (`is_scoped_admin` falso).
+
+  Se calcula el enlace activo a partir de `request.resolver_match.url_name` y se
+  aplica la clase `active` para resaltar visualmente el item correspondiente.
+  Al final incluye la sección de perfil y el enlace de salida. En el pie del
+  sidebar se muestra el usuario autenticado y el nombre del sistema.
+-->
 <div class="sidebar">
   <div class="sidebar-top" style="padding:4px 2px 4px 2px; margin:-14px 0 0 -12px;">
+    <!-- Marca SAEC: enlaza al Inicio general -->
     <a class="brand" href="{% url 'inicio' %}">
   <img src="{% static 'base/img/SAEC.png' %}?v=2" alt="SAEC" style="height:85px; width:auto; display:block;" />
     </a>
   </div>
   <div class="sidebar-divider" style="margin:0 -20px 2px;"></div>
+  <!-- Sección que muestra el rol del usuario según variable `rol` -->
   <div class="section" style="margin-top:4px;">
     {% if rol == "Instructor" %}
       INSTRUCTOR
@@ -16,20 +31,31 @@
     {% endif %}
   </div>
   {% with current=request.resolver_match.url_name|default:'' %}
+    <!-- Enlace a Inicio; se marca activo si `current == 'inicio'` -->
     <a href="{% url 'inicio' %}" class="{% if current == 'inicio' %}active{% endif %}"><i class="bi bi-house"></i> <span>Inicio</span></a>
+    <!-- Bloque visible sólo si NO es administrador con alcance (scope) -->
     {% if not is_scoped_admin %}
+      <!-- Enlace a listado de Congresos/Eventos y variantes; se marca activo por url actual -->
       <a href="{% url 'congresos_eventos' %}" class="{% if current == 'congresos_eventos' or current == 'congreso_evento' or current == 'editar_congreso_evento' %}active{% endif %}">
         <i class="bi bi-folder"></i> <span>Eventos y Congresos</span>
       </a>
+      <!-- Grupo de configuración general -->
       <div class="section">CONFIGURACIÓN</div>
+      <!-- Correos -->
       <a href="{% url 'correos' %}" class="{% if current == 'correos' %}active{% endif %}"><i class="bi bi-envelope"></i> <span>Correos</span></a>
+      <!-- Nivel de desempeño (rol/cargo/semestre) -->
       <a href="{% url 'nivel_desempeno' %}" class="{% if current == 'nivel_desempeno' %}active{% endif %}"><i class="bi bi-collection"></i> <span>Rol / Cargo / Semestre</span></a>
+      <!-- Campos requeridos -->
       <a href="{% url 'campos' %}" class="{% if current == 'campos' %}active{% endif %}"><i class="bi bi-ui-checks"></i> <span>Campos Requeridos</span></a>
     {% endif %}
+    <!-- Sección de perfil del usuario -->
     <div class="section">PERFIL</div>
+    <!-- Perfil del usuario (área general) -->
     <a href="{% url 'perfil' %}" class="{% if current == 'perfil' %}active{% endif %}"><i class="bi bi-person"></i> <span>Perfil</span></a>
+    <!-- Enlace para cerrar sesión -->
     <a href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> <span>Salir</span></a>
   {% endwith %}
+  <!-- Pie del sidebar con información del usuario actual y nombre del sistema -->
   <div style="margin-top:auto; font-size:0.8rem; color:#aaa;">
     Logeado como: {{ request.user.username }}<br>
     Sistema De Administración De Eventos Y Congresos (SAEC)

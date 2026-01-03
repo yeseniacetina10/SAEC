@@ -1,29 +1,68 @@
+<!--
+  Resumen general:
+  Este parcial carga CKEditor 4.22.1 (build "standard-all") desde CDN y define
+  la función global `initInstructorEditor(id)` para inicializar un editor con
+  una barra de herramientas amplia (casi "Full"), alineada con la captura
+  solicitada. Se habilitan plugins adicionales para mostrar botones de colores,
+  fuentes, justificación, formularios, etc., y se permite contenido enriquecido
+  común mediante `extraAllowedContent` para evitar que el filtro ACF de CKEditor
+  elimine etiquetas y atributos necesarios. Además, se ocultan pestañas
+  avanzadas de los diálogos de imagen y enlace para simplificar la experiencia.
+
+  Uso previsto: incluir este parcial en una plantilla y llamar a
+  `initInstructorEditor('id_del_textarea')` una vez que el elemento exista en el
+  DOM. Si la librería CKEditor no está disponible (por ejemplo, por problemas de
+  red), la función hace "early return" y el `<textarea>` permanece como editor
+  básico sin romper la página. Consideraciones opcionales: para entornos
+  restringidos, se puede sustituir el CDN por una copia local y añadir SRI/CSP
+  según políticas de seguridad.
+-->
 <script src="https://cdn.ckeditor.com/4.22.1/standard-all/ckeditor.js"></script>
 <script>
-  /* Inicializa CKEditor con la barra casi "Full" solicitada (todos los botones de la captura) */
+  // Inicializa CKEditor con una barra de herramientas amplia (casi "Full").
+  // `id`: identificador del elemento (por ejemplo, el id del `<textarea>`)
   function initInstructorEditor(id){
+    // Fallback seguro: si la librería no cargó, no hacer nada.
     if(!window.CKEDITOR) return;
+
+    // Crea el editor reemplazando el elemento con `id`.
     CKEDITOR.replace(id, {
+      // Altura del área de edición (en píxeles).
       height: 320,
+      // Configuración de la barra de herramientas en grupos. Se usan separadores
+      // ("-" dentro de items) y saltos de línea ("/") para organizar los botones.
       toolbar: [
+        // Archivo y documento: ver código fuente, guardar, nueva página, previsualizar, imprimir y plantillas.
         { name: 'document', items: ['Source','-','Save','NewPage','Preview','Print','Templates'] },
+        // Portapapeles: cortar, copiar, pegar (incluye desde Word), deshacer/rehacer.
         { name: 'clipboard', items: ['Cut','Copy','Paste','PasteText','PasteFromWord','-','Undo','Redo'] },
+        // Edición: buscar, reemplazar, seleccionar todo y corrector ortográfico.
         { name: 'editing', items: ['Find','Replace','SelectAll','Scayt'] },
+        // Formularios: insertar campos y controles de formularios HTML.
         { name: 'forms', items: ['Form','Checkbox','Radio','TextField','Textarea','Select','Button','ImageButton','HiddenField'] },
         '/',
+        // Estilos básicos: negrita, cursiva, subrayado, tachado, sub/superscript, limpiar formato.
         { name: 'basicstyles', items: ['Bold','Italic','Underline','Strike','Subscript','Superscript','-','RemoveFormat'] },
+        // Párrafo: listas, sangrías, citas, divisiones y alineaciones, soporte bidireccional.
         { name: 'paragraph', items: ['NumberedList','BulletedList','-','Outdent','Indent','Blockquote','CreateDiv','JustifyLeft','JustifyCenter','JustifyRight','JustifyBlock','BidiLtr','BidiRtl'] },
+        // Enlaces: añadir/quitar enlace y anclas.
         { name: 'links', items: ['Link','Unlink','Anchor'] },
+        // Insertar: imagen, tabla, regla horizontal, emojis, caracteres especiales, salto de página e iframe.
         { name: 'insert', items: ['Image','Table','HorizontalRule','Smiley','SpecialChar','PageBreak','Iframe'] },
         '/',
+        // Estilos tipográficos: estilos, formato, fuente y tamaño.
         { name: 'styles', items: ['Styles','Format','Font','FontSize'] },
+        // Colores: color de texto y de fondo.
         { name: 'colors', items: ['TextColor','BGColor'] },
+        // Herramientas: maximizar, mostrar bloques y acerca de.
         { name: 'tools', items: ['Maximize','ShowBlocks','-','About'] }
       ],
-      /* Plugins adicionales necesarios para que aparezcan los botones */
+      // Plugins adicionales necesarios para habilitar los botones de la barra.
       extraPlugins: 'colorbutton,font,justify,indentblock,bidi,div,templates,forms,pagebreak,smiley',
-      /* Permitir contenido enriquecido común */
+      // Permitir contenido enriquecido común (evita que ACF elimine etiquetas
+      // y atributos usados en las plantillas). Ajustar según las políticas de seguridad.
       extraAllowedContent: 'span(*){*}[*];a[*];p[*];h1 h2 h3 h4 h5 h6;table[*];tr[*];td[*];strong;em;u;strike;sub;sup;ul ol li;div(*){*}[*];img[*];iframe[*];form[*];input[*];textarea[*];select[*];option[*];button[*]',
+      // Simplifica los diálogos ocultando pestañas avanzadas menos usadas.
       removeDialogTabs: 'image:advanced;link:advanced'
     });
   }

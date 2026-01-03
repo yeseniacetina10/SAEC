@@ -1,4 +1,33 @@
 <!doctype html>
+<!--
+  Plantilla: part_concursos.html
+
+  Resumen general:
+  - Página de catálogo para que un participante explore los concursos
+    disponibles del congreso y acceda a su detalle para inscribirse.
+  - Muestra avisos según el estado del usuario (aprobación de membresía,
+    límite de inscripciones alcanzado o restantes), y una grilla de tarjetas
+    con datos clave del concurso (imagen, título, responsable, tipo,
+    lugar/horario, primera línea de descripción, estado de cupo/equipos).
+  - El botón/ícono de acceso al detalle respeta las restricciones: si el
+    participante no está aprobado o alcanzó su máximo, el acceso se deshabilita.
+  - Diseño responsive con Bootstrap 5 y estilos propios; ajusta el layout
+    para que una única tarjeta no se vea estirada.
+
+  Contexto esperado (variables de plantilla):
+  - `concursos`: lista de concursos del congreso para el participante.
+  - `approved`: si la membresía del participante está aprobada.
+  - `max_concursos_por_participante`: máximo de inscripciones permitidas.
+  - `inscritos_count_concursos`: inscripciones actuales del participante.
+  - Cada `c` dentro de `concursos` expone: `image`, `title`, `instructor`,
+    `type` ("individual"/"grupal"), `lugar`, `description`, `inscritos_count`,
+    `cupo_maximo`, y para grupales `equipos_inscritos`, `numero_equipos`.
+
+  Flujo principal:
+  1) Renderizar avisos según máximos y aprobación.
+  2) Listar tarjetas de concursos con metadatos y estado (disponible / no disponible).
+  3) Ofrecer acceso al detalle de concurso para inscripción (habilitado/deshabilitado según reglas).
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -8,6 +37,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    /* Estilos base del catálogo de concursos */
     body{margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;background:#f8fafc;}
   .hero-cover{background:url('{% static "base/img/bloggrid-heading-bg.jpg" %}') center/cover no-repeat; min-height:220px; display:flex; align-items:center; justify-content:center;}
   .hero-cover h1{color:#fff;font-size:2.4rem;font-weight:800;letter-spacing:.6px;margin:36px 0;text-shadow:0 2px 8px rgba(0,0,0,.35);} 
@@ -36,12 +66,14 @@
   </style>
 </head>
 <body>
+  <!-- Topbar del participante (navegación principal específica) -->
   {% include 'partials/participante_topbar.html' %}
-      {# Se elimina el listado de "Mis concursos inscritos" aquí; se mostrará solo en Inicio con despliegue #}
+  {# Nota: el listado "Mis concursos inscritos" se muestra en Inicio, no aquí #}
   <header class="hero-cover">
     <h1>CONCURSOS</h1>
   </header>
   <main class="page-wrap">
+    <!-- Avisos de estado: máximo alcanzado, inscripciones restantes y membresía -->
     {% if max_concursos_por_participante and inscritos_count_concursos >= max_concursos_por_participante %}
       <div class="warning-box">Ya alcanzaste el máximo de {{ max_concursos_por_participante }} concursos permitidos en este congreso.</div>
     {% endif %}
@@ -57,10 +89,12 @@
     {% if not approved %}
       <div class="warning-box">Tu membresía aún no está aprobada o fue rechazada. Puedes explorar el catálogo, pero no podrás inscribirte.</div>
     {% endif %}
+    <!-- Grid de tarjetas de concursos (con ajuste para un solo elemento) -->
     <div class="container-fluid px-0 cards-wrap{% if concursos|length == 1 %} single{% endif %}">
       <div class="row g-4">
         {% for c in concursos %}
           <div class="col-12 col-md-6 col-xl-4">
+          <!-- Tarjeta individual del concurso -->
           <article class="work-card">
             {% if c.image %}
               <img class="work-thumb" src="{{ c.image.url }}" alt="{{ c.title }}">
@@ -69,6 +103,7 @@
             {% endif %}
             <h2 class="work-title">{{ c.title }}</h2>
             <div class="work-meta">
+              <!-- Metadatos principales: responsable, tipo, lugar/horario y primera línea de descripción -->
               <div><strong>Responsable:</strong> {% if c.instructor %}{{ c.instructor.get_full_name|default:c.instructor.username }}{% else %}—{% endif %}</div>
               {% if c.type == 'individual' %}
                 <div><strong>Tipo:</strong> Individual</div>
@@ -81,6 +116,7 @@
             <div class="work-divider"></div>
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div class="stat">
+                <!-- Estado de ocupación: participantes (individual) o equipos (grupal) -->
                 {% if c.type == 'individual' %}
                   {{ c.inscritos_count|default:0 }} participantes{% if c.cupo_maximo %} de {{ c.cupo_maximo }}{% endif %}
                 {% else %}
@@ -90,6 +126,7 @@
                   {% endif %}
                 {% endif %}
               </div>
+              <!-- Disponibilidad del concurso: badge dinámico -->
               {% if c.type == 'individual' %}
                 {% if c.cupo_maximo and c.inscritos_count|default:0 >= c.cupo_maximo %}
                   <span class="status-badge" style="background:#ef4444;">No Disponible</span>
@@ -105,6 +142,7 @@
               {% endif %}
             </div>
             <div class="mt-2">
+              <!-- Acceso al detalle/inscripción: habilitado si aprobado y con cupo/slots disponibles -->
               {% with maxv=max_concursos_por_participante cnt=inscritos_count_concursos %}
                 {% if not approved %}
                   <a class="icon-enroll disabled" tabindex="-1" aria-disabled="true" aria-label="Ver e inscribirme" title="Ver e inscribirme">
@@ -124,11 +162,13 @@
           </article>
           </div>
         {% empty %}
+          <!-- Estado vacío: sin concursos publicados -->
           <div class="col-12"><div class="warning-box">Aún no hay concursos publicados para este congreso.</div></div>
         {% endfor %}
       </div>
     </div>
   </main>
+  <!-- Pie de página del participante -->
   {% include 'partials/footer_participante.html' %}
 </body>
 </html>

@@ -1,4 +1,27 @@
 <!doctype html>
+<!--
+  Plantilla: editar_taller.html
+
+  Resumen general:
+  - Página para editar un Taller del congreso activo.
+  - Permite actualizar imagen, título, "Lugar y Horario", cupo máximo,
+    instructor asignado y descripción (con editor enriquecido CKEditor).
+  - Usa Bootstrap 5 y Bootstrap Icons; muestra mensajes informativos (error/aviso/info).
+  - Incluye layout reutilizable: `congreso_sidebar`, `congreso_topbar` y `footer`.
+  - El editor de descripción se inicializa con `initInstructorEditor` si existe;
+    en su defecto, usa `CKEDITOR.replace` y, si ninguno está disponible,
+    reintenta la inicialización con un pequeño retraso.
+
+  Contexto esperado (desde la vista):
+  - `congreso`: instancia del congreso actual.
+  - `taller`: objeto del Taller a editar (title, lugar, cupo_maximo, instructor, description, image).
+  - `instructors`: lista de usuarios con rol instructor para selección.
+
+  Flujo principal:
+  1) El usuario modifica campos y envía el formulario.
+  2) El backend valida y guarda cambios (incluye manejo de imagen `multipart/form-data`).
+  3) Tras éxito, usualmente redirige a la lista de talleres del congreso.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -11,17 +34,22 @@
   {% include '_congreso_base_styles.html' %}
 </head>
 <body>
+  <!-- Sidebar del congreso: navegación lateral y accesos -->
   {% include 'partials/congreso_sidebar.html' %}
   <div class="main">
+    <!-- Barra superior del congreso (título, sesión, acciones) -->
     {% include 'partials/congreso_topbar.html' %}
 
     <div class="container-fluid px-0">
+      <!-- Encabezado de la página -->
       <div class="page-header-card">
         <h1 class="page-title">Editar Taller</h1>
       </div>
 
+      <!-- Formulario principal: edición de datos del taller -->
       <form id="form-taller" class="form-card" method="post" enctype="multipart/form-data">
         {% csrf_token %}
+        <!-- Mensajes del sistema (errores/avisos/info) -->
         {% if messages %}
           {% for m in messages %}
             {% if 'error' in m.tags or 'warning' in m.tags or 'info' in m.tags %}
@@ -30,22 +58,27 @@
           {% endfor %}
         {% endif %}
 
+        <!-- Imagen del taller (máximo 3MB) -->
         <div class="mb-3">
           <label class="form-label" for="image">Imagen (3MB Máximo)</label>
           <input type="file" id="image" name="image" accept="image/*" />
         </div>
+        <!-- Título del taller -->
         <div class="mb-3">
           <label class="form-label">Nombre del Taller</label>
           <input class="form-control" type="text" name="title" placeholder="Título" value="{{ taller.title }}" required />
         </div>
+        <!-- Lugar y Horario del taller -->
         <div class="mb-3">
           <label class="form-label">Lugar y Horario</label>
           <input class="form-control" type="text" name="lugar" placeholder="Lugar y Horario del taller" value="{{ taller.lugar }}" />
         </div>
+        <!-- Cupo máximo del taller -->
         <div class="mb-3">
           <label class="form-label">Cupo</label>
           <input class="form-control" type="number" name="cupo" min="0" placeholder="Cupo Máximo del Taller" value="{{ taller.cupo_maximo }}" />
         </div>
+        <!-- Instructor asignado (opcional) -->
         <div class="mb-3">
           <label class="form-label">Instructor</label>
           <select class="form-select" name="instructor_id">
@@ -55,27 +88,36 @@
             {% endfor %}
           </select>
         </div>
+        <!-- Descripción del taller (editor enriquecido) -->
         <div class="mb-3">
           <label class="form-label">Descripción</label>
           <textarea class="form-control" name="descripcion" id="descripcion" rows="8">{{ taller.description }}</textarea>
         </div>
+        <!-- Acciones: cancelar y guardar cambios -->
         <div class="d-flex gap-2">
           <a class="btn btn-light" href="{% url 'talleres_list' congreso.id %}">Cancelar</a>
           <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Guardar cambios</button>
         </div>
       </form>
     </div>
+    <!-- Pie de página reutilizable -->
     {% include 'partials/footer.html' %}
   </div>
 </body>
 </html>
+<!-- Estilos locales de la página para tarjetas y título -->
 <style>
   .form-card{ background:#fff; border:1px solid #e6ebf2; border-radius:12px; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:18px; }
   .page-header-card{ background:#fff; border:1px solid #e6ebf2; border-radius:12px; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:22px 24px; margin-bottom:16px; }
   .page-title{ margin:0; font-size:1.8rem; font-weight:700; color:#0b1730; }
 </style>
+<!-- Toolbar completa para CKEditor (parcial reutilizable) -->
 {% include 'partials/ckeditor_full_toolbar.html' %}
 <script>
+  // Inicializa el editor de la descripción con una estrategia de fallback:
+  // 1) Si existe `initInstructorEditor`, lo usa (editor compartido).
+  // 2) Si está disponible `CKEDITOR`, reemplaza el textarea con configuración básica.
+  // 3) Si aún no está cargado, reintenta tras 150ms.
   function initDescripcionEditarTaller(){
     const el = document.getElementById('descripcion');
     if(!el) return;
@@ -83,5 +125,6 @@
     if(window.CKEDITOR){ CKEDITOR.replace('descripcion',{height:320}); return; }
     setTimeout(initDescripcionEditarTaller,150);
   }
+  // Vincula la inicialización al evento DOMContentLoaded.
   document.addEventListener('DOMContentLoaded', initDescripcionEditarTaller);
 </script>

@@ -1,4 +1,14 @@
 <!doctype html>
+<!--
+  Página "Nuevo congreso o evento" (SAEC)
+  Propósito: crear un nuevo evento/congreso con datos básicos,
+  credenciales del responsable y reglas de inscripción.
+  - Formulario: logo, nombre, descripción (CKEditor), encargado,
+    usuario y contraseñas (usuario y acceso del congreso).
+  - Opcional: límites de inscripciones por participante (talleres,
+    conferencias, concursos).
+  - Incluye toggles de mostrar/ocultar contraseñas y menú de usuario.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -10,6 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
     body { margin:0; display:flex; min-height:100vh; font-family:'Inter', Arial, Helvetica, sans-serif; background:#d9e0ea; }
+    /* Sidebar y navegación principal */
     .sidebar { width:260px; flex:0 0 260px; background:#fff; color:#0f172a; display:flex; flex-direction:column; padding:22px 20px; border-right:1px solid #e6ebf2; position:sticky; top:0; height:100vh; overflow-y:auto; }
     .sidebar-top { display:flex; align-items:center; justify-content:space-between; padding:4px 2px 14px 2px; }
     .sidebar-top .brand { font-size:1.15rem; font-weight:700; letter-spacing:.5px; color:#0b1730; }
@@ -20,6 +31,7 @@
     .sidebar a:hover { color:#0b5ed7; background:#eef5ff; box-shadow: inset 0 2px 8px rgba(37,99,235,0.12), 0 1px 6px rgba(37,99,235,0.08); }
     .sidebar a.active{ background:#eaf2ff; color:#2563eb; font-weight:600; }
 
+    /* Contenedor principal y barra superior */
   .main { flex:1; background:#e3e7f1; padding:0 40px 40px 40px; position:relative; min-height:100vh; }
     .topbar { position: sticky; top: 0; z-index: 5; display:flex; align-items:center; justify-content:space-between; background:#ffffff; padding:8px 20px; border-bottom:1px solid #e6ebf2; min-height: 52px; margin-left: -40px; margin-right: -40px; width: calc(100% + 80px); box-shadow: 0 10px 18px -14px rgba(15,23,42,0.22); }
     .topbar::after{ content:""; position:absolute; left:0; right:0; bottom:-12px; height:12px; background: linear-gradient(to bottom, rgba(15,23,42,0.08), rgba(15,23,42,0.00)); pointer-events:none; }
@@ -40,6 +52,7 @@
     .user-menu .um-list a:hover{ background:#eef5ff; color:#0b5ed7; }
     .user-menu .um-list a .bi{ color:#64748b; }
 
+    /* Cabecera visual de la página */
     .hero-banner{ margin-left:-40px; margin-right:-40px; width:calc(100% + 80px); background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 50%, #5b21b6 100%); color:#fff; min-height:200px; display:flex; align-items:center; padding:24px 40px; }
     .hero-title{ font-family:'Poppins', 'Inter', Arial, Helvetica, sans-serif; font-weight:300; font-size:2rem; margin:0; letter-spacing:.2px; }
 
@@ -67,15 +80,19 @@
   </style>
 </head>
 <body>
+  <!-- Sidebar global -->
   {% include 'partials/sidebar.html' %}
 
   <div class="main">
+    <!-- Topbar global -->
     {% include 'partials/topbar.html' %}
 
     <section class="hero-banner">
+      <!-- Título de la página de creación de evento/congreso -->
       <h1 class="hero-title">Nuevo evento y congreso</h1>
     </section>
 
+    <!-- Mensajes del sistema tras enviar el formulario -->
     {% if messages %}
       <div class="mt-3">
         {% for message in messages %}
@@ -85,27 +102,33 @@
     {% endif %}
 
     <div class="table-card">
+      <!-- Encabezado de la tarjeta con el formulario principal -->
       <div class="card-header">Información del evento y congreso</div>
       <div class="card-body">
+        <!-- Formulario de alta de evento/congreso -->
         <form method="post" enctype="multipart/form-data" class="row g-3">
           {% csrf_token %}
 
+          <!-- Logo del evento/congreso -->
           <div class="col-12">
             <label class="form-label" for="logo">Logo (3MB Máximo)</label>
             <input type="file" id="logo" name="logo" accept="image/*" />
           </div>
 
+          <!-- Nombre del evento/congreso -->
           <div class="col-12">
             <label class="form-label" for="nombre_congreso">Nombre </label>
             <input type="text" class="form-control" id="nombre_congreso" name="nombre_congreso" placeholder="Nombre del congreso o evento" required />
           </div>
 
+          <!-- Descripción con editor enriquecido (CKEditor) -->
           <div class="col-12">
             <label class="form-label" for="descripcion">Descripción</label>
             <textarea class="form-control" id="descripcion" name="descripcion" rows="8" placeholder=""></textarea>
             <div class="form-hint">Puedes dar detalles del evento. Este campo acepta formato enriquecido.</div>
           </div>
 
+          <!-- Datos del responsable (encargado) y credenciales de acceso -->
           <div class="col-12">
             <label class="form-label" for="nombre_encargado">Nombre</label>
             <input type="text" class="form-control" id="nombre_encargado" name="nombre_encargado" placeholder="Nombre del encargado" />
@@ -127,6 +150,7 @@
             <div class="form-hint mt-1">La contraseña debe tener entre 8 y 16 caracteres, incluir mayúscula, minúscula y un símbolo especial (.!%&$}).</div>
           </div>
 
+          <!-- Contraseña de acceso del congreso (opcional) para registros -->
           <div class="col-12">
             <label class="form-label" for="access_password">Contraseña de acceso del congreso (opcional)</label>
             <div class="input-append">
@@ -138,6 +162,7 @@
             <div class="form-hint mt-1">Si la defines, se pedirá a instructores y participantes al registrarse en este congreso.</div>
           </div>
 
+          <!-- Reglas opcionales: límites por participante para cada tipo de actividad -->
           <div class="col-12">
             <hr />
             <h5 class="mt-2">Cantidad de inscripciones por participante (opcional)</h5>
@@ -158,6 +183,7 @@
             <div class="form-hint mt-2">Si defines una cantidad, se interpretará como el número exacto permitido/exigido por participante.</div>
           </div>
 
+          <!-- Acciones del formulario: guardar o cancelar -->
           <div class="col-12">
             <button type="submit" class="btn btn-primary">Guardar</button>
             <a href="{% url 'congresos_eventos' %}" class="btn btn-outline-secondary ms-2">Cancelar</a>
@@ -165,11 +191,14 @@
         </form>
       </div>
     </div>
+    <!-- Footer global -->
     {% include 'partials/footer.html' %}
   </div>
 
+  <!-- Toolbar de CKEditor para descripción enriquecida -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
   <script>
+    // Inicialización del editor enriquecido para la descripción
     function initDescripcionCongreso(){
       const el = document.getElementById('descripcion');
       if(!el) return;
@@ -178,6 +207,7 @@
       setTimeout(initDescripcionCongreso,150);
     }
     document.addEventListener('DOMContentLoaded', initDescripcionCongreso);
+    // Manejo del botón burger y menú de usuario
     (function(){
       var btn = document.getElementById('btnBurger');
       if(btn){ btn.addEventListener('click', function(){ document.body.classList.toggle('sidebar-collapsed'); }); }
@@ -192,7 +222,7 @@
         userMenu.addEventListener('click', function(e){ e.stopPropagation(); });
       }
     })();
-    // Toggle de visibilidad de contraseña (igual a login)
+    // Toggle de visibilidad de contraseña (igual a login/perfil)
     document.querySelectorAll('.toggle-visibility').forEach(function(btn){
       btn.addEventListener('click', function(){
         var input = document.querySelector(btn.getAttribute('data-target'));

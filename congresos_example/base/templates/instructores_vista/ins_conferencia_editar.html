@@ -1,3 +1,30 @@
+<!--
+  ===============================================
+  Resumen general: ins_conferencia_editar.html
+  ===============================================
+  Propósito:
+  - Permitir a un instructor editar los datos de una conferencia existente
+    (imagen, título, lugar/horario, cupo y descripción enriquecida).
+
+  Datos esperados en contexto:
+  - `conferencia`: instancia a editar con campos `image`, `title`, `lugar`,
+    `cupo_maximo`, `description`.
+  - `messages`: framework de mensajes de Django para mostrar errores/avisos.
+
+  Seguridad y accesos:
+  - Formulario protegido con CSRF.
+  - La navegación y layout de instructor provienen de los parciales de sidebar y topbar.
+
+  UI y comportamiento:
+  - Cabecera tipo "hero" con título y subtítulo de edición.
+  - Formulario con vista previa de imagen existente si aplica.
+  - Editor enriquecido (CKEditor) para `descripcion`, inicializado vía
+    `initInstructorEditor` incluido desde un parcial.
+
+  Notas de mantenimiento:
+  - Los comentarios explican la intención de cada bloque y no alteran el comportamiento.
+  - Si se mueve el script de CKEditor, mantener el include del parcial antes de su uso.
+-->
 {% load static %}
 <!doctype html>
 <html lang="es">
@@ -11,10 +38,12 @@
   <link rel="stylesheet" href="{% static 'base/css/instructor.css' %}">
 </head>
 <body>
+  <!-- Estructura base del layout de instructor: sidebar + topbar -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
     {% include 'partials/instructor_topbar.html' %}
     <div class="container-fluid px-0">
+      <!-- Encabezado de la página de edición -->
       <section class="hero-banner">
         <div class="hero-row">
           <div class="hero-left">
@@ -25,19 +54,23 @@
         </div>
       </section>
       <div class="content-wrapper pt-3 pb-5">
+        <!-- Formulario principal; protegido con CSRF -->
         <form method="post" enctype="multipart/form-data" class="form-card">
           {% csrf_token %}
+          <!-- Mensajes de validación/estado: m.tags controla el estilo (error → danger) -->
           {% if messages %}
             {% for m in messages %}
               <div class="alert alert-{% if 'error' in m.tags %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>
             {% endfor %}
           {% endif %}
           <div class="row g-3">
+            <!-- Imagen nueva (opcional) y vista rápida de la actual si existe -->
             <div class="col-12">
               <label class="form-label" for="image">Imagen (3MB Máximo)</label>
               <input type="file" id="image" name="image" accept="image/*" />
               {% if conferencia.image %}<div class="form-hint">Actual: <img src="{{ conferencia.image.url }}" alt="Imagen" style="height:50px;border-radius:6px;margin-left:8px;" /></div>{% endif %}
             </div>
+            <!-- Título y lugar/horario -->
             <div class="col-md-6">
               <label class="form-label">Nombre de la Conferencia</label>
               <input class="form-control" type="text" name="title" value="{{ conferencia.title }}" required maxlength="200" />
@@ -46,15 +79,18 @@
               <label class="form-label">Lugar y Horario</label>
               <input class="form-control" type="text" name="lugar" value="{{ conferencia.lugar }}" maxlength="200" />
             </div>
+            <!-- Capacidad máxima (0 o vacío para sin límite, según lógica del backend) -->
             <div class="col-md-4">
               <label class="form-label">Cupo máximo</label>
               <input class="form-control" type="number" name="cupo" min="0" value="{{ conferencia.cupo_maximo }}" />
             </div>
+            <!-- Descripción enriquecida; se inicializa con CKEditor más abajo -->
             <div class="col-12">
               <label class="form-label">Descripción</label>
               <textarea class="form-control" name="descripcion" id="descripcion" rows="8">{{ conferencia.description }}</textarea>
             </div>
           </div>
+          <!-- Acciones del formulario: guardar cambios o cancelar y volver al listado -->
           <div class="d-flex gap-2 mt-3">
             <button class="btn btn-primary" type="submit">Guardar Cambios</button>
             <a class="btn btn-outline-secondary" href="{% url 'ins_conferencias' %}">Cancelar</a>
@@ -64,7 +100,12 @@
     </div>
     {% include 'partials/footer.html' %}
   </div>
+  <!-- Carga del set de herramientas CKEditor (toolbar completa) para inicializar el editor -->
   {% include 'partials/ckeditor_full_toolbar.html' %}
-  <script>initInstructorEditor('descripcion');</script>
+  <script>
+    // Inicializa el editor de la descripción usando la función utilitaria del parcial.
+    // Se asume que el include anterior ya registró `initInstructorEditor`.
+    initInstructorEditor('descripcion');
+  </script>
 </body>
 </html>

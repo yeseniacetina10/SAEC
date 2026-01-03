@@ -1,25 +1,44 @@
 <!doctype html>
+<!--
+  Resumen general:
+  Portada de Instructor del sistema SAEC. Carga estilos base del congreso,
+  Bootstrap e iconos, y muestra una tarjeta de bienvenida con el nombre del
+  congreso, una frase motivacional y un acceso directo a "Mis participantes".
+  Usa los partials `instructor_sidebar.html` y `instructor_topbar.html` para la
+  navegación. La ilustración muestra el logo del congreso si existe, con
+  fallback al logo genérico de SAEC.
+
+  Diseño: el fondo y la tarjeta usan una paleta más clara/contrastada; el
+  sidebar es sticky y la topbar proporciona el control de colapso del sidebar.
+  Accesibilidad: se incluyen `alt` en las imágenes y estructura semántica
+  básica.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Inicio Instructor - SAEC</title>
   {% load static %}
+  <!-- Framework CSS e iconos -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Estilos base compartidos del congreso -->
   {% include '_congreso_base_styles.html' %}
   <style>
     /* Ajustes específicos de la portada del instructor */
   /* Fondo aún más oscuro para mayor contraste */
   body { background:#cbd5e1; }       /* slate-300 aprox */
   .main { background:#e2e8f0; }      /* slate-200 aprox */
+    /* Gradiente decorativo en el borde izquierdo */
     .main::before { content:""; position:absolute; top:0; left:0; bottom:0; width:26px; background:linear-gradient(to right, rgba(15,23,42,0.10) 0%, rgba(15,23,42,0.06) 35%, rgba(15,23,42,0) 100%); pointer-events:none; }
+    /* Tarjeta de bienvenida con layout flexible y sombra suave */
     .welcome-card { background:#dbeafe; border:1px solid #bfdbfe; border-radius:14px; padding:34px 42px; display:flex; align-items:center; justify-content:space-between; gap:40px; box-shadow:0 10px 24px rgba(2,41,77,.08),0 2px 6px rgba(0,0,0,.04); margin-top:34px; }
     .wc-left { max-width:780px; }
     .wc-title { font-weight:700; font-size:1.55rem; color:#0b1730; margin:0 0 12px; }
     .wc-title strong { color:#0b5ed7; }
   .wc-quote { font-size:1.2rem; line-height:1.6; color:#334155; }
     .wc-author { text-align:right; font-size:0.85rem; color:#475569; margin-top:14px; }
+    /* Botón de acceso a participantes */
     .btn-alumnos { background:#059669; color:#fff; border:none; padding:10px 24px; border-radius:8px; font-weight:600; box-shadow:0 6px 14px rgba(5,150,105,.25); }
     .btn-alumnos:hover { background:#047857; }
   .illustration { flex:0 0 300px; display:flex; align-items:center; justify-content:center; }
@@ -30,19 +49,25 @@
   </style>
 </head>
 <body>
+  <!-- Navegación lateral del Instructor -->
   {% include 'partials/instructor_sidebar.html' %}
   <div class="main">
+  <!-- Barra superior del Instructor (burger y menú de usuario) -->
   {% include 'partials/instructor_topbar.html' %}
+    <!-- Encabezado con nombre del congreso (fallback si no hay nombre) -->
     <h1 style="margin:28px 4px 0; font-size:1.9rem; font-weight:600; color:#0b1730;">{{ congreso.name|default:"Congreso asignado" }}</h1>
+    <!-- Tarjeta de bienvenida con saludo, frase y acción principal -->
     <div class="welcome-card">
       <div class="wc-left">
         <div class="wc-title">¡Bienvenido de nuevo <strong>{{ request.user.first_name|default:request.user.username }}!</strong></div>
         <div class="wc-quote">“La educación no cambia al mundo: cambia a las personas que van a cambiar el mundo.”</div>
         <div class="wc-author">– Paulo Freire</div>
         <div class="mt-4">
+          <!-- CTA: acceso directo a la gestión/listado de participantes del instructor -->
           <a href="{% url 'instructor_participantes' %}" class="btn btn-alumnos">Mis participantes →</a>
         </div>
       </div>
+      <!-- Ilustración: logo del congreso si existe; de lo contrario, logo genérico -->
       <div class="illustration" aria-hidden="true">
         {% if congreso and congreso.logo %}
           <img src="{{ congreso.logo.url }}" alt="Logo de {{ congreso.name }}" />
@@ -51,6 +76,7 @@
         {% endif %}
       </div>
     </div>
+    <!-- Pie común de la aplicación -->
     {% include 'partials/footer.html' %}
   </div>
 </body>

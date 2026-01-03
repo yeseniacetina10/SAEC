@@ -1,9 +1,36 @@
+<!--
+  ===============================================================
+  Resumen general: instructores_vista/instructor_pendiente.html
+  ===============================================================
+  Propósito:
+  - Mostrar al usuario el estado de su solicitud para ser instructor en
+    uno o varios congresos. Tres posibles vistas: pendiente, rechazada
+    o sin solicitud.
+
+  Datos esperados en contexto:
+  - `pending_exists`: booleano, true si existe al menos una solicitud en estado pendiente.
+  - `rejected_exists`: booleano, true si la última (o alguna relevante) solicitud está rechazada.
+  - `memberships`: lista de objetos de membresía/solicitud, cada `m` con:
+      · `m.congreso.name` (nombre del congreso)
+      · `m.created_at` (fecha/hora de creación)
+      · `m.status` en {'pending','approved','rejected'}
+
+  Comportamiento de UI:
+  - Banner principal con título y estado actual mediante badges de color.
+  - Sección de historial mostrando todas las solicitudes con su estado.
+  - Llamados a la acción: ir a "Ver Congresos" o cerrar sesión.
+
+  Notas de implementación:
+  - No se modifica la lógica; solo se documenta la estructura.
+  - Los badges se mapean por `m.status` → (warning/success/danger).
+-->
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Estado de Instructor - SAEC</title>
   {% load static %}
+  <!-- CSS base del proyecto y dependencias -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -22,15 +49,20 @@
   </style>
 </head>
 <body>
+  <!-- Contenedor principal de la página de estado de instructor -->
   <div class="pending-wrapper">
     <h1>Estado de tu acceso como Instructor</h1>
+    <!-- Estado principal: pendiente, rechazado o sin solicitud -->
     {% if pending_exists %}
+      <!-- Mensaje cuando existe al menos una solicitud pendiente -->
       <div class="mb-3"><span class="state-badge state-pending">SOLICITUD PENDIENTE</span></div>
       <p>Tu solicitud para ser instructor está en revisión. Cuando sea aprobada te redirigiremos automáticamente al panel del congreso correspondiente.</p>
     {% elif rejected_exists %}
+      <!-- Mensaje cuando la solicitud más reciente/relevante fue rechazada -->
       <div class="mb-3"><span class="state-badge state-rejected">SOLICITUD RECHAZADA</span></div>
       <p>Tu última solicitud fue rechazada. Puedes contactar al administrador del congreso para más detalles o intentar nuevamente en otro congreso.</p>
     {% else %}
+      <!-- Estado vacío: el usuario no ha solicitado ser instructor aún -->
       <div class="empty mb-3">
         Aún no has solicitado acceso como instructor en ningún congreso.<br>
         Dirígete al listado de congresos y solicita tu participación como instructor.
@@ -39,6 +71,7 @@
 
     <h2 style="font-size:1.1rem; font-weight:600; margin:34px 0 14px;">Historial de solicitudes</h2>
     {% if memberships %}
+      <!-- Listado histórico de solicitudes con su estado y fecha de creación -->
       <ul class="list-group mb-4">
         {% for m in memberships %}
           <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -47,6 +80,7 @@
               <small class="text-muted">Creada: {{ m.created_at|date:'d/m/Y H:i' }}</small>
             </div>
             <div>
+              <!-- Mapeo de estados a badges Bootstrap -->
               {% if m.status == 'pending' %}<span class="badge rounded-pill text-bg-warning">Pendiente</span>{% endif %}
               {% if m.status == 'approved' %}<span class="badge rounded-pill text-bg-success">Aprobada</span>{% endif %}
               {% if m.status == 'rejected' %}<span class="badge rounded-pill text-bg-danger">Rechazada</span>{% endif %}
@@ -55,9 +89,11 @@
         {% endfor %}
       </ul>
     {% else %}
+      <!-- Cuando no hay historial de solicitudes -->
       <p class="text-muted">No hay registros aún.</p>
     {% endif %}
 
+    <!-- Acciones: navegar a congresos o cerrar sesión -->
     <div class="d-flex gap-2">
       <a href="{% url 'congresos_eventos' %}" class="btn btn-primary">Ver Congresos</a>
       <a href="{% url 'logout' %}" class="btn btn-outline-secondary">Cerrar sesión</a>
