@@ -347,7 +347,20 @@ def _deny_non_admin_roles(request):
 def home_congresos(request):
     """Página pública de inicio: lista todos los congresos/eventos y redirige a login al hacer clic."""
     congresos = list(Congreso.objects.all().order_by("name"))
-    return render(request, "home.html", {"congresos": congresos})
+    # Contexto adicional para el botón de acceso en Home:
+    # - home_is_admin: si el usuario actual es admin/superuser.
+    # - home_last_active_congreso_id: último congreso activo de la sesión (instructor/participante).
+    user = request.user
+    is_admin = False
+    if getattr(user, "is_authenticated", False):
+        if user.is_superuser or user.groups.filter(name__in=["Administrador", "Administradores_Congresos"]).exists():
+            is_admin = True
+    last_active_id = request.session.get("instructor_active_congreso_id") or request.session.get("participant_active_congreso_id")
+    return render(request, "home.html", {
+        "congresos": congresos,
+        "home_is_admin": is_admin,
+        "home_last_active_congreso_id": last_active_id,
+    })
 
 
 def introduccion_view(request):
@@ -506,9 +519,10 @@ def registro_view(request):
         levels = list(PerformanceLevel.objects.filter(congreso=selected_congreso).order_by("name"))
 
     if request.method == "POST":
-        first_name = request.POST.get("first_name")
-        apellido_paterno = request.POST.get("apellido_paterno")
-        apellido_materno = request.POST.get("apellido_materno")
+        # Normalizar a MAYÚSCULAS para nombre y apellidos
+        first_name = (request.POST.get("first_name") or "").strip().upper()
+        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip().upper()
+        apellido_materno = (request.POST.get("apellido_materno") or "").strip().upper()
         email = request.POST.get("email")
         password = request.POST.get("password")
         tipo_usuario = request.POST.get("tipo_usuario")
@@ -2276,8 +2290,11 @@ def instructor_talleres_view(request):
             active = None
     if not active and not nuevo_flag:
         active = talleres_qs.first()
-    # Crear
+    # Crear (solo administradores del congreso o superuser)
     if request.method == "POST" and request.POST.get("action") == "create_taller":
+        if not (request.user.is_superuser or _user_is_congreso_admin(request.user, congreso)):
+            messages.error(request, "Solo los administradores pueden crear talleres.")
+            return redirect("ins_talleres")
         title = (request.POST.get("title") or "").strip()
         lugar = (request.POST.get("lugar") or "").strip()
         cupo = request.POST.get("cupo") or None
@@ -2302,9 +2319,9 @@ def instructor_talleres_view(request):
                     obj.save()
             messages.success(request, "Taller creado correctamente.")
             return redirect("ins_talleres")
-    # Eliminar activo
+    # Eliminar activo (solo administradores del congreso o superuser)
     if request.method == "POST" and request.POST.get("action") == "delete_taller" and active:
-        if request.user.is_superuser or request.user.id == active.instructor_id or request.user.id == congreso.admin_user_id:
+        if request.user.is_superuser or _user_is_congreso_admin(request.user, congreso):
             active.delete()
             messages.success(request, "Taller eliminado correctamente.")
         else:
@@ -2372,8 +2389,11 @@ def instructor_concursos_view(request):
             active = None
     if not active and not nuevo_flag:
         active = concursos_qs.first()
-    # Crear
+    # Crear (solo administradores del congreso o superuser)
     if request.method == "POST" and request.POST.get("action") == "create_concurso":
+        if not (request.user.is_superuser or _user_is_congreso_admin(request.user, congreso)):
+            messages.error(request, "Solo los administradores pueden crear concursos.")
+            return redirect("ins_concursos")
         title = (request.POST.get("title") or "").strip()
         tipo = (request.POST.get("type") or request.POST.get("tipo") or "individual").strip()
         lugar = (request.POST.get("lugar") or "").strip()
@@ -2404,9 +2424,9 @@ def instructor_concursos_view(request):
                     obj.save()
             messages.success(request, "Concurso creado correctamente.", extra_tags="concurso")
             return redirect("ins_concursos")
-    # Eliminar activo
+    # Eliminar activo (solo administradores del congreso o superuser)
     if request.method == "POST" and request.POST.get("action") == "delete_concurso" and active:
-        if request.user.is_superuser or request.user.id == active.instructor_id or request.user.id == congreso.admin_user_id:
+        if request.user.is_superuser or _user_is_congreso_admin(request.user, congreso):
             active.delete()
             messages.success(request, "Concurso eliminado correctamente.", extra_tags="concurso")
         else:
@@ -2515,8 +2535,11 @@ def instructor_conferencias_view(request):
             active = None
     if not active and not nuevo_flag:
         active = conferencias_qs.first()
-    # Crear
+    # Crear (solo administradores del congreso o superuser)
     if request.method == "POST" and request.POST.get("action") == "create_conferencia":
+        if not (request.user.is_superuser or _user_is_congreso_admin(request.user, congreso)):
+            messages.error(request, "Solo los administradores pueden crear conferencias.")
+            return redirect("ins_conferencias")
         title = (request.POST.get("title") or "").strip()
         lugar = (request.POST.get("lugar") or "").strip()
         description = (request.POST.get("descripcion") or request.POST.get("description") or "").strip()
@@ -2541,9 +2564,9 @@ def instructor_conferencias_view(request):
                     obj.save()
             messages.success(request, "Conferencia creada correctamente.")
             return redirect("ins_conferencias")
-    # Eliminar activo
+    # Eliminar activo (solo administradores del congreso o superuser)
     if request.method == "POST" and request.POST.get("action") == "delete_conferencia" and active:
-        if request.user.is_superuser or request.user.id == active.instructor_id or request.user.id == congreso.admin_user_id:
+        if request.user.is_superuser or _user_is_congreso_admin(request.user, congreso):
             active.delete()
             messages.success(request, "Conferencia eliminada correctamente.")
         else:
@@ -3153,9 +3176,10 @@ def usuario_participante_nuevo_view(request, congreso_id: int):
     )
 
     if request.method == "POST":
-        first_name = (request.POST.get("first_name") or "").strip()
-        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip()
-        apellido_materno = (request.POST.get("apellido_materno") or "").strip()
+        # Normalizar a MAYÚSCULAS
+        first_name = (request.POST.get("first_name") or "").strip().upper()
+        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip().upper()
+        apellido_materno = (request.POST.get("apellido_materno") or "").strip().upper()
         apellido_paterno = (request.POST.get("apellido_paterno") or "").strip()
         apellido_materno = (request.POST.get("apellido_materno") or "").strip()
         apellido_paterno = (request.POST.get("apellido_paterno") or "").strip()
@@ -3347,9 +3371,10 @@ def usuario_instructor_nuevo_view(request, congreso_id: int):
     )
 
     if request.method == "POST":
-        first_name = (request.POST.get("first_name") or "").strip()
-        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip()
-        apellido_materno = (request.POST.get("apellido_materno") or "").strip()
+        # Normalizar a MAYÚSCULAS
+        first_name = (request.POST.get("first_name") or "").strip().upper()
+        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip().upper()
+        apellido_materno = (request.POST.get("apellido_materno") or "").strip().upper()
         email = (request.POST.get("email") or "").strip()
         password = request.POST.get("password")
         congreso_password = request.POST.get("congreso_password")
@@ -3508,9 +3533,10 @@ def usuario_editar_participante_view(request, congreso_id: int, membership_id: i
         extra_values[v.field_id] = v.value
 
     if request.method == "POST":
-        first_name = (request.POST.get("first_name") or "").strip()
-        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip()
-        apellido_materno = (request.POST.get("apellido_materno") or "").strip()
+        # Normalizar a MAYÚSCULAS en edición de participante
+        first_name = (request.POST.get("first_name") or "").strip().upper()
+        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip().upper()
+        apellido_materno = (request.POST.get("apellido_materno") or "").strip().upper()
         email = (request.POST.get("email") or "").strip()
         password = request.POST.get("password") or ""
         performance_level_id = request.POST.get("performance_level_id")
@@ -3531,7 +3557,7 @@ def usuario_editar_participante_view(request, congreso_id: int, membership_id: i
                 else:
                     # actualizar usuario
                     user = membership.user
-                    user.first_name = first_name or user.first_name
+                    user.first_name = (first_name or user.first_name)
                     # actualizar apellidos combinados en last_name (si se enviaron)
                     if apellido_paterno or apellido_materno:
                         combined_last = f"{apellido_paterno} {apellido_materno}".strip()
@@ -3628,10 +3654,11 @@ def usuario_editar_instructores_view(request, congreso_id: int, membership_id: i
         extra_values[v.field_id] = v.value
 
     if request.method == "POST":
-        first_name = (request.POST.get("first_name") or "").strip()
+        # Normalizar a MAYÚSCULAS en edición de instructor
+        first_name = (request.POST.get("first_name") or "").strip().upper()
         # Capturar apellidos separados para combinarlos en last_name
-        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip()
-        apellido_materno = (request.POST.get("apellido_materno") or "").strip()
+        apellido_paterno = (request.POST.get("apellido_paterno") or "").strip().upper()
+        apellido_materno = (request.POST.get("apellido_materno") or "").strip().upper()
         email = (request.POST.get("email") or "").strip()
         password = request.POST.get("password") or ""
 
@@ -3648,7 +3675,7 @@ def usuario_editar_instructores_view(request, congreso_id: int, membership_id: i
                     messages.error(request, f"Este correo no pertenece a un dominio permitido. Dominios: {pretty}")
                 else:
                     user = membership.user
-                    user.first_name = first_name or user.first_name
+                    user.first_name = (first_name or user.first_name)
                     # Actualizar apellidos combinando apellido paterno y materno en last_name si se proporcionan
                     if apellido_paterno or apellido_materno:
                         combined_last = f"{apellido_paterno} {apellido_materno}".strip()

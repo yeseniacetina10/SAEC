@@ -102,15 +102,15 @@
             <div class="row g-3">
               <div class="col-md-4">
                 <label class="form-label" for="first_name">Nombre(s)</label>
-                <input class="form-control" id="first_name" name="first_name" type="text" maxlength="150" value="{{ first_name_value|default:request.user.first_name }}" />
+                <input class="form-control" id="first_name" name="first_name" type="text" maxlength="150" value="{{ first_name_value|default:request.user.first_name }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" />
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="last_name_paterno">Apellido paterno</label>
-                <input class="form-control" id="last_name_paterno" name="last_name_paterno" type="text" maxlength="150" value="{{ last_name_paterno_value }}" />
+                <input class="form-control" id="last_name_paterno" name="last_name_paterno" type="text" maxlength="150" value="{{ last_name_paterno_value }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" />
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="last_name_materno">Apellido materno</label>
-                <input class="form-control" id="last_name_materno" name="last_name_materno" type="text" maxlength="150" value="{{ last_name_materno_value }}" />
+                <input class="form-control" id="last_name_materno" name="last_name_materno" type="text" maxlength="150" value="{{ last_name_materno_value }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" />
               </div>
             </div>
             <button class="btn btn-primary mt-3" type="submit">Actualizar</button>

@@ -31,14 +31,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
   {% include '_congreso_base_styles.html' %}
   <style>
-    <!-- Estilos de tarjetas y tipografías para una presentación clara -->
     .form-card{ background:#fff; border:1px solid #e6ebf2; border-radius:12px; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:18px; }
-    .breadcrumb-lite{ background:#f7f8fb; border:1px solid #eceff5; padding:10px 14px; border-radius:10px; color:#64748b; }
-    .form-label{ font-weight:600; color:#0b1730; display:block; margin-bottom:.375rem; }
-    .form-hint{ color:#64748b; font-size:.9rem; margin-top:6px; }
     .page-header-card{ background:#fff; border:1px solid #e6ebf2; border-radius:12px; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:22px 24px; margin-bottom:16px; }
     .page-title{ margin:0; font-size:1.8rem; font-weight:700; color:#0b1730; }
   </style>
+  
 </head>
 <body>
   <!-- Sidebar del congreso: navegación lateral y accesos -->
@@ -48,11 +45,10 @@
     {% include 'partials/congreso_topbar.html' %}
 
     <div class="container-fluid px-0">
-      <!-- Encabezado de la página -->
+      <!-- Cabecera de página al estilo conferencia -->
       <div class="page-header-card">
         <h1 class="page-title">Agregar Taller</h1>
       </div>
-
       <!-- Formulario principal: creación de un taller -->
       <form class="form-card mt-3" method="post" enctype="multipart/form-data">
         {% csrf_token %}
@@ -66,8 +62,8 @@
         <!-- Imagen del taller (opcional, máximo 3MB) -->
         <div class="mb-3">
           <label class="form-label" for="image">Imagen (3MB Máximo)</label>
-          <input type="file" id="image" name="image" accept="image/*" />
-          <div class="form-hint">Opcional. Tamaño máximo 3MB.</div>
+          <input class="form-control" type="file" id="image" name="image" accept="image/*" />
+          <div class="form-text">Opcional. Tamaño máximo 3MB.</div>
         </div>
         <!-- Título del taller -->
         <div class="mb-3">

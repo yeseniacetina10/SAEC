@@ -40,6 +40,7 @@
     /* Estilos base del catálogo de concursos */
     body{margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;background:#f8fafc;}
   .hero-cover{background:url('{% static "base/img/bloggrid-heading-bg.jpg" %}') center/cover no-repeat; min-height:220px; display:flex; align-items:center; justify-content:center;}
+  .hero-cover .hero-inner{display:flex; align-items:center; gap:16px;}
   .hero-cover h1{color:#fff;font-size:2.4rem;font-weight:800;letter-spacing:.6px;margin:36px 0;text-shadow:0 2px 8px rgba(0,0,0,.35);} 
   .page-wrap{max-width:1200px;margin:30px auto 60px;padding:0 40px;}
   .cards-wrap{ margin-top:22px; }
@@ -70,7 +71,10 @@
   {% include 'partials/participante_topbar.html' %}
   {# Nota: el listado "Mis concursos inscritos" se muestra en Inicio, no aquí #}
   <header class="hero-cover">
-    <h1>CONCURSOS</h1>
+    <div class="hero-inner">
+      <img src="{% static 'base/img/concurso.png' %}" alt="Concursos" style="width:140px;height:140px;object-fit:contain;border-radius:50%;background:#ffffff;">
+      <h1>CONCURSOS</h1>
+    </div>
   </header>
   <main class="page-wrap">
     <!-- Avisos de estado: máximo alcanzado, inscripciones restantes y membresía -->

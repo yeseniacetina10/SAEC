@@ -1,4 +1,4 @@
-{% load static %}
+{% load static extra_filters %}
 <!--
   ==========================================
   Resumen general: ins_concurso.html
@@ -76,26 +76,18 @@
           <div class="hero-row">
             <div class="hero-left">
               <div class="d-flex align-items-center gap-3">
-                <img src="{% static 'base/img/concurso.png' %}" alt="Concursos" style="width:110px;height:110px;object-fit:contain;border-radius:50%;background:#ffffff;">
+                <img src="{% static 'base/img/concurso.png' %}" alt="Concursos" style="width:140px;height:140px;object-fit:contain;border-radius:50%;background:#ffffff;">
                 <h1 class="page-title m-0" style="font-size:2.5rem;">Concursos</h1>
               </div>
               <div class="hero-sub"><i class="bi bi-eye"></i> Vista previa</div>
             </div>
-            <div class="hero-right">
+            <div class="hero-right" style="display:flex; align-items:center; gap:16px;">
               <div class="action-grid">
                   <!-- Acciones del concurso: editar, eliminar (con permisos), ver lista -->
                   <!-- Botón verde Agregar eliminado: se usa el botón dentro de la barra switcher -->
                   <a href="{% url 'ins_concurso_editar' %}?id={{ concurso.id }}" class="btn btn-primary hero-btn-icon" title="Editar concurso" aria-label="Editar concurso"><i class="bi bi-pencil-square"></i></a>
-                  {% if request.user.is_superuser or request.user.id == congreso.admin_user_id or request.user.id == concurso.instructor_id %}
-                  <form method="post" action="{% url 'ins_concursos' %}" onsubmit="return confirm('¿Eliminar este concurso? Esta acción no se puede deshacer.');" style="margin:0; display:inline-block;">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="delete_concurso" />
-                    <input type="hidden" name="concurso_id" value="{{ concurso.id }}" />
-                    <button type="submit" class="btn btn-danger hero-btn-icon" title="Eliminar concurso" aria-label="Eliminar concurso"><i class="bi bi-trash"></i></button>
-                  </form>
-                  {% else %}
-                    <span style="width:56px; height:56px; display:inline-block;"></span>
-                  {% endif %}
+                  {# Eliminado acceso a eliminar en ins_concurso: solo administradores pueden hacerlo en sus vistas #}
+                  <span style="width:56px; height:56px; display:inline-block;"></span>
                   <a href="{% url 'ins_concurso_participantes' %}?id={{ concurso.id }}" class="btn btn-light hero-btn-icon" title="Ver lista" aria-label="Ver lista"><i class="bi bi-list-ul"></i></a>
                 </div>
             </div>
@@ -109,10 +101,25 @@
                 <a href="{% url 'ins_concursos' %}?id={{ c.id }}" class="rs-item {% if concurso and c.id == concurso.id %}active{% endif %}">{{ c.title|truncatechars:32 }}</a>
               {% endfor %}
             {% else %}
-              <span class="rs-empty-hint">Aún no has creado concursos.</span>
+              <div class="empty-assignment-card">
+                <div class="empty-icon"><i class="bi bi-person-badge"></i></div>
+                <div class="empty-content">
+                  <div class="empty-title">Sin concurso asignado</div>
+                  <div class="empty-text">Para obtener acceso, contacte al administrador del congreso.</div>
+                  {% general_admin as admin %}
+                  {% if admin %}
+                    <div class="admin-pill">
+                      {{ admin.get_full_name|default:admin.username }}
+                      <a href="mailto:{{ admin.email }}">{{ admin.email }}</a>
+                    </div>
+                  {% else %}
+                    <div class="admin-pill">Administrador no configurado</div>
+                  {% endif %}
+                </div>
+              </div>
             {% endif %}
           </div>
-          <a href="{% url 'ins_concursos' %}?nuevo=1" class="rs-add-btn"><i class="bi bi-plus-circle"></i> Agregar Concurso</a>
+          {# Eliminado botón Agregar Concurso en vista de instructor #}
         </div>
         <!-- Toggle removed: unified appearance across pages -->
         <div class="px-1 pt-3 pb-4 mt-2">
@@ -298,133 +305,37 @@
           </div>
         </div>
       </div>
-    {% elif creation_mode %}
-      <!-- Modo creación: selector de tipo y formulario con campos por tipo -->
+    {% else %}
+      <!-- Estado cuando no hay concurso asignado: guía para contactar administradores -->
       <div class="container-fluid px-0">
-        <section class="hero-banner"><h1 class="page-title">Agregar Concurso</h1></section>
-        <div class="type-band">
-          <div class="type-title"><span class="accent">Tipo de concurso</span></div>
-          <div class="type-picker">
-            <input class="type-input" type="radio" name="tipo" id="tipo_ind" value="individual" checked form="concurso-form">
-            <label class="type-option" for="tipo_ind">
-              <img src="{% static 'base/img/concurso_individual.jpg' %}" alt="Concurso individual" />
-              <span>Individual</span>
-            </label>
-            <input class="type-input" type="radio" name="tipo" id="tipo_grp" value="grupal" form="concurso-form">
-            <label class="type-option" for="tipo_grp">
-              <img src="{% static 'base/img/concurso_grupal.jpg' %}" alt="Concurso grupal" />
-              <span>Grupal</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- Formulario de creación; `fields_individual` y `fields_grupal` se muestran según el tipo -->
-        <form id="concurso-form" class="form-card" method="post" enctype="multipart/form-data">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="create_concurso" />
-          <input type="hidden" name="action" value="create_concurso" />
-          {% if messages %}
-            {% for m in messages %}
-              {% if 'error' in m.tags or 'warning' in m.tags or 'info' in m.tags %}
-                <div class="alert alert-{% if 'error' in m.tags %}danger{% elif 'warning' in m.tags %}warning{% else %}info{% endif %}">{{ m }}</div>
-              {% endif %}
-            {% endfor %}
-          {% endif %}
-
-          <div class="row g-3">
-            <div class="col-12">
-              <label class="form-label" for="image">Imagen (3MB Máximo)</label>
-              <input type="file" id="image" name="image" accept="image/*" />
-              <div class="form-hint">Opcional. Tamaño máximo 3MB.</div>
-            </div>
-            <div class="col-md-8">
-              <label class="form-label">Nombre del Concurso</label>
-              <input class="form-control" type="text" name="title" placeholder="Título" required maxlength="200" />
-            </div>
-            <div class="col-md-4">
-              <label class="form-label">Lugar y Horario</label>
-              <input class="form-control" type="text" name="lugar" placeholder="Lugar y Horario" maxlength="200" />
-            </div>
-
-        <div id="fields_individual" class="mb-3">
-          <label class="form-label">Cupo máximo</label>
-          <input class="form-control" type="number" min="0" name="cupo" placeholder="Ej. 50" />
-        </div>
-
-            <div id="fields_grupal" class="row g-3 hidden">
-              <div class="col-12 col-md-6">
-                <label class="form-label">Número de equipos</label>
-                <input class="form-control" type="number" min="0" name="numero_equipos" placeholder="Ej. 10" />
-              </div>
-              <div class="col-12 col-md-6">
-                <label class="form-label">Número máximo de participantes por equipo</label>
-                <input class="form-control" type="number" min="0" name="max_por_equipo" placeholder="Ej. 5" />
+        <section class="hero-banner">
+          <div class="hero-row">
+            <div class="hero-left">
+              <div class="d-flex align-items-center gap-3">
+                <img src="{% static 'base/img/concurso.png' %}" alt="Concursos" style="width:140px;height:140px;object-fit:contain;border-radius:50%;background:#ffffff;">
+                <h1 class="page-title m-0" style="font-size:2.5rem;">Concursos</h1>
               </div>
             </div>
-
-            <div class="col-12">
-              <label class="form-label">Descripción</label>
-              <textarea class="form-control" name="descripcion" id="descripcion" rows="8"></textarea>
-            </div>
           </div>
-          <div class="d-flex gap-2 mt-3">
-            <button class="btn btn-primary" type="submit">Guardar Concurso</button>
+        </section>
+        <div class="empty-assignment-card">
+          <div class="empty-icon"><i class="bi bi-person-badge"></i></div>
+          <div class="empty-content">
+            <div class="empty-title">Sin concurso asignado</div>
+            <div class="empty-text">Para obtener acceso, contacte al administrador del congreso.</div>
+            {% general_admin as admin %}
+            {% if admin %}
+              <div class="admin-pill">
+                {{ admin.get_full_name|default:admin.username }}
+                <a href="mailto:{{ admin.email }}">{{ admin.email }}</a>
+              </div>
+            {% else %}
+              <div class="admin-pill">Administrador no configurado</div>
+            {% endif %}
           </div>
-        </form>
-      </div>
-{% else %}
-  <!-- Fallback de creación: se replica el formulario cuando no hay `concurso` -->
-  <div class="container-fluid px-0">
-    <section class="hero-banner"><h1 class="page-title">Agregar Concurso</h1></section>
-    <form id="concurso-form" class="form-card" method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="create_concurso" />
-      {% if messages %}
-        {% for m in messages %}
-          {% if 'error' in m.tags or 'warning' in m.tags or 'info' in m.tags %}
-            <div class="alert alert-{% if 'error' in m.tags %}danger{% elif 'warning' in m.tags %}warning{% else %}info{% endif %}">{{ m }}</div>
-          {% endif %}
-        {% endfor %}
-      {% endif %}
-      <div class="row g-3">
-        <div class="col-12">
-          <label class="form-label" for="image">Imagen (3MB Máximo)</label>
-          <input type="file" id="image" name="image" accept="image/*" />
-          <div class="form-hint">Opcional. Tamaño máximo 3MB.</div>
-        </div>
-        <div class="col-md-8">
-          <label class="form-label">Nombre del Concurso</label>
-          <input class="form-control" type="text" name="title" placeholder="Título" required maxlength="200" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Lugar y Horario</label>
-          <input class="form-control" type="text" name="lugar" placeholder="Lugar y Horario" maxlength="200" />
-        </div>
-        <div id="fields_individual" class="mb-3">
-          <label class="form-label">Cupo máximo</label>
-          <input class="form-control" type="number" min="0" name="cupo" placeholder="Ej. 50" />
-        </div>
-        <div id="fields_grupal" class="row g-3 hidden">
-          <div class="col-12 col-md-6">
-            <label class="form-label">Número de equipos</label>
-            <input class="form-control" type="number" min="0" name="numero_equipos" placeholder="Ej. 10" />
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="form-label">Número máximo de participantes por equipo</label>
-            <input class="form-control" type="number" min="0" name="max_por_equipo" placeholder="Ej. 5" />
-          </div>
-        </div>
-        <div class="col-12">
-          <label class="form-label">Descripción</label>
-          <textarea class="form-control" name="descripcion" id="descripcion" rows="8"></textarea>
         </div>
       </div>
-      <div class="d-flex gap-2 mt-3">
-        <button class="btn btn-primary" type="submit">Guardar Concurso</button>
-      </div>
-    </form>
-  </div>
-{% endif %}
+    {% endif %}
 
     {% include 'partials/footer.html' %}
   </div>

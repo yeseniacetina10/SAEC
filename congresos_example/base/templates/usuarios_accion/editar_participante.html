@@ -69,15 +69,15 @@
           <!-- Nombre y apellidos separados -->
           <div class="col-md-4">
             <label class="form-label">Nombre</label>
-            <input class="form-control" type="text" name="first_name" value="{{ membership.user.first_name }}" />
+            <input class="form-control" type="text" name="first_name" value="{{ membership.user.first_name }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" />
           </div>
           <div class="col-md-4">
             <label class="form-label">Apellido paterno</label>
-            <input class="form-control" type="text" name="apellido_paterno" value="{{ ap_paterno }}" />
+            <input class="form-control" type="text" name="apellido_paterno" value="{{ ap_paterno }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" />
           </div>
           <div class="col-md-4">
             <label class="form-label">Apellido materno</label>
-            <input class="form-control" type="text" name="apellido_materno" value="{{ ap_materno }}" />
+            <input class="form-control" type="text" name="apellido_materno" value="{{ ap_materno }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" />
           </div>
           <!-- Correo del usuario -->
           <div class="col-md-4">

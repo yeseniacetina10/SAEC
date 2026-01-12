@@ -152,3 +152,49 @@ def subtract(a, b):
         return int(a) - int(b)
     except Exception:
         return ""
+
+# Utilidad: obtener el administrador general del sistema
+@register.simple_tag(name="general_admin")
+def general_admin():
+    """Devuelve un usuario considerado "administrador general".
+
+    Criterios (en orden):
+    1) Primer usuario activo del grupo "Administrador" (global).
+    2) Primer superusuario activo.
+    3) Primer usuario con `is_staff` activo.
+    4) Cualquier usuario activo (fallback).
+
+    Uso en plantilla:
+      {% load extra_filters %}
+      {% general_admin as admin %}
+      {% if admin %}{{ admin.get_full_name|default:admin.username }} ({{ admin.email }}){% endif %}
+    """
+    try:
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Group
+
+        User = get_user_model()
+        # 1) Grupo "Administrador"
+        try:
+            g = Group.objects.get(name="Administrador")
+            u = User.objects.filter(groups=g, is_active=True).order_by("date_joined").first()
+            if u:
+                return u
+        except Group.DoesNotExist:
+            pass
+
+        # 2) Superusuario
+        su = User.objects.filter(is_superuser=True, is_active=True).order_by("date_joined").first()
+        if su:
+            return su
+
+        # 3) Staff
+        st = User.objects.filter(is_staff=True, is_active=True).order_by("date_joined").first()
+        if st:
+            return st
+
+        # 4) Cualquier activo
+        any_active = User.objects.filter(is_active=True).order_by("date_joined").first()
+        return any_active
+    except Exception:
+        return None

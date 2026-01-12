@@ -96,9 +96,9 @@
         <input type="hidden" name="tipo_usuario" id="tipo_usuario" value="{{ post_values.tipo_usuario|default:'participante' }}">
 
           <!-- Datos personales básicos -->
-          <div class="mb-3"><input name="first_name" type="text" class="form-control" placeholder="Nombre(s)" required value="{{ post_values.first_name|default:'' }}"></div>
-          <div class="mb-3"><input name="apellido_paterno" type="text" class="form-control" placeholder="Apellido Paterno" required value="{{ post_values.apellido_paterno|default:'' }}"></div>
-          <div class="mb-3"><input name="apellido_materno" type="text" class="form-control" placeholder="Apellido Materno" required value="{{ post_values.apellido_materno|default:'' }}"></div>
+          <div class="mb-3"><input name="first_name" type="text" class="form-control" placeholder="Nombre(s)" required value="{{ post_values.first_name|default:'' }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()"></div>
+          <div class="mb-3"><input name="apellido_paterno" type="text" class="form-control" placeholder="Apellido Paterno" required value="{{ post_values.apellido_paterno|default:'' }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()"></div>
+          <div class="mb-3"><input name="apellido_materno" type="text" class="form-control" placeholder="Apellido Materno" required value="{{ post_values.apellido_materno|default:'' }}" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()"></div>
         <!-- Correo electrónico del usuario -->
         <div class="mb-3"><input name="email" type="email" class="form-control" placeholder="Correo" required value="{{ post_values.email|default:'' }}"></div>
         <!-- Contraseña con botón para mostrar/ocultar -->

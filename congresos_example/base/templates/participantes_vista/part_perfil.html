@@ -92,9 +92,9 @@
           <form method="post">
           {% csrf_token %}
           <input type="hidden" name="action" value="update_public">
-          <div class="mb-3"><input class="form-control" name="first_name" value="{{ request.user.first_name }}" placeholder="Nombre(s)" required></div>
-          <div class="mb-3"><input class="form-control" name="apellido_paterno" value="{{ apellido_paterno_value }}" placeholder="Apellido Paterno"></div>
-          <div class="mb-3"><input class="form-control" name="apellido_materno" value="{{ apellido_materno_value }}" placeholder="Apellido Materno"></div>
+          <div class="mb-3"><input class="form-control" name="first_name" value="{{ request.user.first_name }}" placeholder="Nombre(s)" required style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()"></div>
+          <div class="mb-3"><input class="form-control" name="apellido_paterno" value="{{ apellido_paterno_value }}" placeholder="Apellido Paterno" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()"></div>
+          <div class="mb-3"><input class="form-control" name="apellido_materno" value="{{ apellido_materno_value }}" placeholder="Apellido Materno" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()"></div>
           <div class="mb-3">
             <!-- Selección de nivel de desempeño si existe catálogo -->
             {% if levels %}

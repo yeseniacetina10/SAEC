@@ -56,6 +56,8 @@ Secciones principales que cubre:
   .panel{ background:#f7f9fc; border:1px solid #e6ebf2; border-radius:12px; box-shadow: 0 10px 28px rgba(15,23,42,0.06); overflow:hidden; margin-top:24px; }
   .panel-header{ background:#f1f5f9; padding:14px 18px; color:#0b1730; font-weight:700; border-bottom:1px solid #e6ebf2; }
   .panel-title-blue{ color:#2563eb; }
+  /* Título grande para paneles (como en "Agregar ...") */
+  .panel-header .title-lg{ font-family:'Poppins', 'Inter', Arial, Helvetica, sans-serif; font-weight:600; font-size:1.9rem; letter-spacing:.2px; margin:0; }
   .panel-body{ padding:18px; background:#ffffff; }
   /* Submenús del sidebar (desplegables) */
   .link-toggle{ cursor:pointer; }
@@ -63,7 +65,19 @@ Secciones principales que cubre:
   .link-toggle.open .chev{ transform: rotate(90deg); }
   /* Animación suave de deslizamiento */
   .submenu{ margin-left:12px; padding-left:12px; border-left:1px solid #e6ebf2; max-height:0; overflow:hidden; opacity:0; transition: max-height .28s ease, opacity .20s ease; }
-  .submenu.open{ max-height:600px; opacity:1; }
+  /* Aumentado el max-height para evitar recortes de la última opción (p.ej. "Conferencias") */
+  .submenu.open{ max-height:1000px; opacity:1; }
   .submenu .nav-item{ transition: transform .18s ease, opacity .18s ease; transform: translateY(-4px); opacity:.0; }
   .submenu.open .nav-item{ transform: translateY(0); opacity:1; }
+
+  /* Cartel de estado vacío para instructores sin recurso asignado */
+  .empty-assignment-card{ display:flex; align-items:flex-start; gap:16px; background:#ffffff; border:1px solid #e6ebf2; border-radius:14px; padding:16px 18px; margin:16px 40px; box-shadow: 0 8px 24px rgba(15,23,42,0.08); }
+  .empty-assignment-card .empty-icon{ display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; border-radius:999px; background:linear-gradient(135deg,#2563eb,#5b21b6); color:#fff; box-shadow: 0 6px 18px rgba(37,99,235,.26); }
+  .empty-assignment-card .empty-icon .bi{ font-size:1.3rem; }
+  .empty-assignment-card .empty-content{ flex:1; }
+  .empty-assignment-card .empty-title{ font-weight:700; color:#0b1730; margin:0 0 4px; font-size:1.05rem; }
+  .empty-assignment-card .empty-text{ color:#475569; margin-bottom:8px; }
+  .empty-assignment-card .admin-pill{ display:inline-flex; align-items:center; gap:8px; background:#eef5ff; color:#0b5ed7; border:1px solid #dbe8ff; padding:8px 10px; border-radius:999px; font-weight:600; box-shadow: inset 0 1px 6px rgba(37,99,235,0.10); }
+  .empty-assignment-card .admin-pill a{ color:#2563eb; text-decoration:none; }
+  .empty-assignment-card .admin-pill a:hover{ text-decoration:underline; }
 </style>

@@ -36,8 +36,9 @@
     :root{--primary:#2563eb;--primary-dark:#1e40af;--bg:#f8fafc;--text:#0b1730;--muted:#64748b;--card-border:#dbe6f3;}
     body{margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;background:var(--bg);} 
     .page-wrap{max-width:1000px;margin:40px auto 80px;padding:0 40px;}
-    h1.page-title{font-size:2.2rem;font-weight:800;margin:0 0 10px;color:var(--primary);letter-spacing:.7px;text-align:center;}
+    h1.page-title{font-size:2.2rem;font-weight:800;margin:0 0 10px;color:var(--primary);letter-spacing:.7px;text-align:center;display:inline-block;padding-bottom:6px;border-bottom:4px solid var(--primary);}    
     .divider{width:120px;height:4px;background:var(--primary);border-radius:6px;margin:18px auto 30px;}
+    .header-logo{width:140px;height:140px;object-fit:contain;border-radius:50%;background:#ffffff;}
     .warning-box{background:#eef2ff;border:1px solid #e0e7ff;color:#3730a3;padding:16px 20px;border-radius:10px;font-size:.95rem;font-weight:600;}
     .aviso{background:#ffffff;border:1px solid var(--card-border);border-radius:16px;padding:22px 24px;margin-bottom:18px;position:relative;overflow:hidden;box-shadow:0 10px 20px rgba(2,25,63,.06);transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;}
     .aviso::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--primary),var(--primary-dark));}
@@ -53,9 +54,12 @@
   <!-- Topbar del participante: navegación superior específica -->
   {% include 'partials/participante_topbar.html' %}
   <div class="page-wrap">
-    <!-- Encabezado y divisor principal -->
-    <h1 class="page-title">Avisos</h1>
-    <div class="divider" aria-hidden="true"></div>
+    <!-- Encabezado con icono general e identificador de página -->
+    <div class="d-flex align-items-center gap-3 mb-2" style="justify-content:center;">
+      <img src="{% static 'base/img/avisos.png' %}" alt="Avisos" class="header-logo">
+      <h1 class="page-title m-0">Avisos</h1>
+      <img src="{% static 'base/img/avisos.png' %}" alt="Avisos" class="header-logo">
+    </div>
     <!-- Avisos nuevos desde el último inicio de sesión -->
     {% if avisos_new_count and avisos_new_count > 0 %}
       <div class="alert alert-info mb-3" role="status">
