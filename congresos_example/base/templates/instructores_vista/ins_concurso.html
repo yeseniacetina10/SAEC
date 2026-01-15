@@ -102,14 +102,15 @@
               {% endfor %}
             {% else %}
               <div class="empty-assignment-card">
-                <div class="empty-icon"><i class="bi bi-person-badge"></i></div>
                 <div class="empty-content">
-                  <div class="empty-title">Sin concurso asignado</div>
+                  <div style="display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:8px;">
+                    <div class="empty-icon"><i class="bi bi-person-badge"></i></div>
+                    <div class="empty-title" style="margin:0;">Sin concurso asignado</div>
+                  </div>
                   <div class="empty-text">Para obtener acceso, contacte al administrador del congreso.</div>
                   {% general_admin as admin %}
                   {% if admin %}
                     <div class="admin-pill">
-                      {{ admin.get_full_name|default:admin.username }}
                       <a href="mailto:{{ admin.email }}">{{ admin.email }}</a>
                     </div>
                   {% else %}
@@ -319,14 +320,15 @@
           </div>
         </section>
         <div class="empty-assignment-card">
-          <div class="empty-icon"><i class="bi bi-person-badge"></i></div>
           <div class="empty-content">
-            <div class="empty-title">Sin concurso asignado</div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:8px;">
+              <div class="empty-icon"><i class="bi bi-person-badge"></i></div>
+              <div class="empty-title" style="margin:0;">Sin concurso asignado</div>
+            </div>
             <div class="empty-text">Para obtener acceso, contacte al administrador del congreso.</div>
             {% general_admin as admin %}
             {% if admin %}
               <div class="admin-pill">
-                {{ admin.get_full_name|default:admin.username }}
                 <a href="mailto:{{ admin.email }}">{{ admin.email }}</a>
               </div>
             {% else %}

@@ -106,7 +106,7 @@
               <tbody>
                 {% for a in avisos %}
                   <tr>
-                    <td style="white-space:pre-wrap;">{{ a.content }}</td>
+                    <td style="white-space:pre-wrap; text-align: justify;">{{ a.content }}</td>
                     <td>{{ a.created_at|date:"F j, Y, g:i a" }}</td>
                     <td>
                       <!-- Acciones por fila: editar (GET con ?edit) y eliminar (POST) -->

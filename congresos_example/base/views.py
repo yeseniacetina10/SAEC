@@ -346,7 +346,7 @@ def _deny_non_admin_roles(request):
     return None
 def home_congresos(request):
     """Página pública de inicio: lista todos los congresos/eventos y redirige a login al hacer clic."""
-    congresos = list(Congreso.objects.all().order_by("name"))
+    congresos = list(Congreso.objects.all().order_by("id"))
     # Contexto adicional para el botón de acceso en Home:
     # - home_is_admin: si el usuario actual es admin/superuser.
     # - home_last_active_congreso_id: último congreso activo de la sesión (instructor/participante).
@@ -3765,7 +3765,7 @@ def congresos_eventos_view(request):
                 messages.success(request, "Evento o Congreso eliminado.")
             return HttpResponseRedirect(reverse("congresos_eventos"))
 
-    congresos = list(Congreso.objects.all().order_by("name"))
+    congresos = list(Congreso.objects.all().order_by("id"))
     return render(request, "congresos_eventos.html", {"rol": rol, "congresos": congresos, "is_scoped_admin": False})
 
 

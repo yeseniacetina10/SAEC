@@ -83,9 +83,9 @@
     {% if max_conferencias_por_participante and inscritos_count_conferencias < max_conferencias_por_participante %}
       {% with restantes=max_conferencias_por_participante|subtract:inscritos_count_conferencias %}
         {% if restantes == 1 %}
-        <div class="warning-box" style="background:#ecfeff;border-color:#67e8f9;color:#0e7490;">Te queda 1 inscripción disponible.</div>
+        <div class="warning-box" style="background:#ecfeff;border-color:#67e8f9;color:#0e7490;">Te queda 1 conferencia disponible.</div>
         {% else %}
-        <div class="warning-box" style="background:#ecfeff;border-color:#67e8f9;color:#0e7490;">Te quedan {{ restantes }} inscripciones disponibles.</div>
+        <div class="warning-box" style="background:#ecfeff;border-color:#67e8f9;color:#0e7490;">Te quedan {{ restantes }} conferencias disponibles.</div>
         {% endif %}
       {% endwith %}
     {% endif %}

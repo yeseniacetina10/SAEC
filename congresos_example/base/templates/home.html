@@ -31,6 +31,26 @@
     @media (max-width: 1200px){ .hero .hero-title{gap:20px;} }
     @media (max-width: 992px){ .hero .hero-logo{height:120px;} .hero .hero-title{gap:18px; flex-wrap:wrap;} }
     @media (max-width: 576px){ .hero .hero-logo{height:84px;} .hero .hero-title{gap:12px;} }
+    /* Barra blanca de controles */
+    .control-bar{background:#ffffff; border-bottom:2px solid #e6ebf2; padding:16px 0; box-shadow:0 4px 12px rgba(15,23,42,.08);}
+    .control-bar .container-ctrl{max-width:1200px; margin:0 auto; padding:0 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+    .control-bar .btn-access{border-radius:999px; height:42px; display:flex; align-items:center; gap:8px; padding:0 18px; background:#22c55e; border:1px solid #16a34a; color:#ffffff; text-decoration:none; font-weight:600; transition:box-shadow .2s ease, transform .15s ease; flex-shrink:0;}
+    .control-bar .btn-access:hover{box-shadow:0 0 16px rgba(34,197,94,.5); transform:translateY(-1px);}
+    .control-bar .search-box{flex:1 1 300px; min-width:200px; position:relative;}
+    .control-bar .search-box input{width:100%; height:42px; border:1px solid #cbd5e1; border-radius:999px; padding:0 42px 0 16px; font-size:.95rem; outline:none; transition:border-color .2s ease, box-shadow .2s ease;}
+    .control-bar .search-box input:focus{border-color:#0ea5e9; box-shadow:0 0 0 3px rgba(14,165,233,.1);}
+    .control-bar .search-box .search-icon{position:absolute; right:14px; top:50%; transform:translateY(-50%); color:#94a3b8; pointer-events:none;}
+    .control-bar .filter-box{display:flex; align-items:center; gap:8px; flex-shrink:0;}
+    .control-bar .filter-box .sort-label{font-size:.9rem; color:#475569; font-weight:500;}
+    .control-bar .filter-box select{height:42px; border:1px solid #cbd5e1; border-radius:8px; padding:0 16px; font-size:.95rem; background:#fff; cursor:pointer; outline:none; transition:border-color .2s ease, background-color .2s ease, box-shadow .2s ease; min-width:160px;}
+    .control-bar .filter-box select:hover{border-color:#94a3b8; background:#f8fafc;}
+    .control-bar .filter-box select:focus{border-color:#0ea5e9; background:#fff; box-shadow:0 0 0 4px rgba(14,165,233,.12); outline:none;}
+    .control-bar .filter-box select:focus-visible{outline:none;}
+    .control-bar .filter-box .arrow-btn{width:42px; height:42px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s ease; color:#475569;}
+    .control-bar .filter-box .arrow-btn:hover{border-color:#0ea5e9; background:#f0f9ff; color:#0ea5e9;}
+    .control-bar .filter-box .arrow-btn.active{background:#0ea5e9; border-color:#0284c7; color:#fff; box-shadow:0 2px 8px rgba(14,165,233,.3);}
+    .control-bar .filter-box .arrow-btn:focus{outline:none; box-shadow:0 0 0 3px rgba(14,165,233,.1);}
+    @media (max-width: 768px){ .control-bar .container-ctrl{flex-direction:column; align-items:stretch;} .control-bar .search-box{min-width:100%; flex:1 1 auto;} .control-bar .btn-access, .control-bar .filter-box{width:100%;} .control-bar .filter-box{justify-content:space-between;} .control-bar .filter-box select{flex:1;} }
     /* Contenedor de tarjetas de congresos */
     .grid{max-width:1200px; margin:40px auto; padding:0 20px;}
     /* Tarjeta de congreso/evento con imagen o icono */
@@ -63,6 +83,57 @@
       <img class="hero-logo" src="{% static 'base/img/SAEC.png' %}?v=2" alt="SAEC"/>
       <h1>SISTEMA DE ADMINISTRACIÓN DE EVENTOS Y CONGRESOS (SAEC)</h1>
       <img class="hero-logo" src="{% static 'base/img/SAEC.png' %}?v=2" alt="SAEC"/>
+    </div>
+  </section>
+
+  <!-- Barra de controles: búsqueda, filtrado y acceso -->
+  <section class="control-bar">
+    <div class="container-ctrl">
+      <!-- Filtro de ordenamiento -->
+      <div class="filter-box">
+        <span class="sort-label">Ordenar:</span>
+        <select id="sortSelect" aria-label="Tipo de ordenamiento">
+          <option value="creation">Orden de creación</option>
+          <option value="alpha">Alfabético</option>
+        </select>
+        <button id="arrowBtn" class="arrow-btn" aria-label="Invertir orden" title="Invertir orden">
+          <i class="bi bi-arrow-down"></i>
+        </button>
+      </div>
+      
+      <!-- Campo de búsqueda -->
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Buscar congresos..." aria-label="Buscar congresos">
+        <i class="bi bi-search search-icon"></i>
+      </div>
+      
+      <!-- Botón de Iniciar sesión -->
+      {% if home_is_admin %}
+        <a href="{% url 'login' %}" class="btn-access" aria-label="Iniciar sesión">
+          <i class="bi bi-box-arrow-in-right"></i>
+          <span>Iniciar sesión</span>
+        </a>
+      {% elif home_last_active_congreso_id %}
+        <a href="{% url 'inicio_congreso' home_last_active_congreso_id %}" class="btn-access" aria-label="Mi Congreso">
+          <i class="bi bi-house"></i>
+          <span>Mi Congreso</span>
+        </a>
+      {% elif request.session.instructor_active_congreso_id %}
+        <a href="{% url 'inicio_congreso' request.session.instructor_active_congreso_id %}" class="btn-access" aria-label="Mi Congreso">
+          <i class="bi bi-house"></i>
+          <span>Mi Congreso</span>
+        </a>
+      {% elif request.session.participant_active_congreso_id %}
+        <a href="{% url 'inicio_congreso' request.session.participant_active_congreso_id %}" class="btn-access" aria-label="Mi Congreso">
+          <i class="bi bi-house"></i>
+          <span>Mi Congreso</span>
+        </a>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn-access" aria-label="Iniciar sesión">
+          <i class="bi bi-box-arrow-in-right"></i>
+          <span>Iniciar sesión</span>
+        </a>
+      {% endif %}
     </div>
   </section>
 
@@ -102,35 +173,127 @@
       <a href="{% url 'home' %}" class="btn-intro" aria-label="Regresar a introducción" title="Regresar a introducción">
         <i class="bi bi-arrow-left"></i>
       </a>
-      {% comment %} Botón de acceso: admins van a login; otros al último congreso activo {% endcomment %}
-      {% if home_is_admin %}
-        <a href="{% url 'login' %}" class="btn-login" aria-label="Ir a login" title="Ir a login">
-          <i class="bi bi-box-arrow-in-right"></i>
-          <span>Acceder</span>
-        </a>
-      {% elif home_last_active_congreso_id %}
-        <a href="{% url 'inicio_congreso' home_last_active_congreso_id %}" class="btn-login" aria-label="Ir al último congreso" title="Ir al último congreso">
-          <i class="bi bi-house"></i>
-          <span>Mi Congreso</span>
-        </a>
-      {% elif request.session.instructor_active_congreso_id %}
-        <a href="{% url 'inicio_congreso' request.session.instructor_active_congreso_id %}" class="btn-login" aria-label="Ir al último congreso" title="Ir al último congreso">
-          <i class="bi bi-house"></i>
-          <span>Mi Congreso</span>
-        </a>
-      {% elif request.session.participant_active_congreso_id %}
-        <a href="{% url 'inicio_congreso' request.session.participant_active_congreso_id %}" class="btn-login" aria-label="Ir al último congreso" title="Ir al último congreso">
-          <i class="bi bi-house"></i>
-          <span>Mi Congreso</span>
-        </a>
-      {% else %}
-        <a href="{% url 'login' %}" class="btn-login" aria-label="Ir a login" title="Ir a login">
-          <i class="bi bi-box-arrow-in-right"></i>
-          <span>Acceder</span>
-        </a>
-      {% endif %}
     </div>
     Sistema de Administración de Eventos y Congresos (SAEC)
   </footer>
+  
+  <script>
+    // Funcionalidad de búsqueda y filtrado de congresos
+    document.addEventListener('DOMContentLoaded', function() {
+      const searchInput = document.getElementById('searchInput');
+      const sortSelect = document.getElementById('sortSelect');
+      const arrowBtn = document.getElementById('arrowBtn');
+      const gridContainer = document.querySelector('.row.g-4');
+      
+      if (!searchInput || !sortSelect || !arrowBtn || !gridContainer) return;
+      
+      let isAscending = true; // true = ascendente (más antiguo/A-Z), false = descendente (más nuevo/Z-A)
+      
+      // Guardar orden original al cargar la página
+      const originalCards = Array.from(gridContainer.querySelectorAll('.col-12.col-md-6.col-lg-4'));
+      const originalOrder = originalCards.map((card, idx) => ({
+        card: card,
+        title: card.querySelector('.title')?.textContent.trim() || '',
+        originalIndex: idx
+      }));
+      
+      // Función para obtener todas las tarjetas actuales
+      function getCards() {
+        return Array.from(gridContainer.querySelectorAll('.col-12.col-md-6.col-lg-4'));
+      }
+      
+      // Función para obtener el título de una tarjeta
+      function getCardTitle(card) {
+        const titleEl = card.querySelector('.title');
+        return titleEl ? titleEl.textContent.trim() : '';
+      }
+      
+      // Actualizar icono de flecha
+      function updateArrowIcon() {
+        const icon = arrowBtn.querySelector('i');
+        if (isAscending) {
+          icon.className = 'bi bi-arrow-down';
+          arrowBtn.classList.remove('active');
+        } else {
+          icon.className = 'bi bi-arrow-up';
+          arrowBtn.classList.add('active');
+        }
+      }
+      
+      // Función principal para filtrar y ordenar
+      function filterAndSort() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const sortType = sortSelect.value; // 'creation' o 'alpha'
+        
+        let cards = getCards();
+        
+        // Paso 1: Filtrar por búsqueda
+        cards.forEach(card => {
+          const title = getCardTitle(card).toLowerCase();
+          const matches = !searchTerm || title.includes(searchTerm);
+          card.style.display = matches ? '' : 'none';
+        });
+        
+        // Paso 2: Obtener solo las visibles para ordenar
+        const visibleCards = cards.filter(card => card.style.display !== 'none');
+        
+        if (visibleCards.length === 0) return;
+        
+        // Paso 3: Ordenar según el tipo seleccionado
+        let sorted = [...visibleCards];
+        
+        if (sortType === 'creation') {
+          // Orden de creación (por ID)
+          sorted.sort((a, b) => {
+            const titleA = getCardTitle(a);
+            const titleB = getCardTitle(b);
+            
+            const origA = originalOrder.find(item => item.title === titleA);
+            const origB = originalOrder.find(item => item.title === titleB);
+            
+            const indexA = origA ? origA.originalIndex : 9999;
+            const indexB = origB ? origB.originalIndex : 9999;
+            
+            return isAscending ? (indexA - indexB) : (indexB - indexA);
+          });
+        } else if (sortType === 'alpha') {
+          // Orden alfabético
+          sorted.sort((a, b) => {
+            const titleA = getCardTitle(a);
+            const titleB = getCardTitle(b);
+            return isAscending 
+              ? titleA.localeCompare(titleB, 'es', { sensitivity: 'base' })
+              : titleB.localeCompare(titleA, 'es', { sensitivity: 'base' });
+          });
+        }
+        
+        // Paso 4: Reordenar en el DOM
+        sorted.forEach(card => {
+          gridContainer.appendChild(card);
+        });
+      }
+      
+      // Botón de flecha: invierte el orden actual
+      arrowBtn.addEventListener('click', function() {
+        isAscending = !isAscending;
+        updateArrowIcon();
+        filterAndSort();
+      });
+      
+      // Cambio de tipo de ordenamiento
+      sortSelect.addEventListener('change', function() {
+        // Al cambiar el tipo, reiniciar a ascendente
+        isAscending = true;
+        updateArrowIcon();
+        filterAndSort();
+      });
+      
+      // Búsqueda en tiempo real
+      searchInput.addEventListener('input', filterAndSort);
+      
+      // Inicializar icono
+      updateArrowIcon();
+    });
+  </script>
 </body>
 </html>

@@ -128,6 +128,25 @@
 
     /* Primera línea de descripción como "pill" azul marino */
     .card-desc-line{margin-top:8px;color:#0b1730;font-size:.9rem;line-height:1.25;white-space:normal;display:inline-block;background:transparent;border:none;border-radius:8px;padding:0;font-weight:600;box-shadow:none;}
+    
+    /* Barra blanca de controles */
+    .control-bar{background:#ffffff; border-bottom:2px solid #e6ebf2; padding:16px 0; box-shadow:0 4px 12px rgba(15,23,42,.08); margin:0 -40px; width:calc(100% + 80px);}
+    .control-bar .container-ctrl{max-width:100%; margin:0 auto; padding:0 40px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+    .control-bar .search-box{flex:1 1 300px; min-width:200px; position:relative;}
+    .control-bar .search-box input{width:100%; height:42px; border:1px solid #cbd5e1; border-radius:999px; padding:0 42px 0 16px; font-size:.95rem; outline:none; transition:border-color .2s ease, box-shadow .2s ease;}
+    .control-bar .search-box input:focus{border-color:#0ea5e9; box-shadow:0 0 0 3px rgba(14,165,233,.1);}
+    .control-bar .search-box .search-icon{position:absolute; right:14px; top:50%; transform:translateY(-50%); color:#94a3b8; pointer-events:none;}
+    .control-bar .filter-box{display:flex; align-items:center; gap:8px; flex-shrink:0;}
+    .control-bar .filter-box .sort-label{font-size:.9rem; color:#475569; font-weight:500;}
+    .control-bar .filter-box select{height:42px; border:1px solid #cbd5e1; border-radius:8px; padding:0 16px; font-size:.95rem; background:#fff; cursor:pointer; outline:none; transition:border-color .2s ease, background-color .2s ease, box-shadow .2s ease; min-width:160px;}
+    .control-bar .filter-box select:hover{border-color:#94a3b8; background:#f8fafc;}
+    .control-bar .filter-box select:focus{border-color:#0ea5e9; background:#fff; box-shadow:0 0 0 4px rgba(14,165,233,.12); outline:none;}
+    .control-bar .filter-box select:focus-visible{outline:none;}
+    .control-bar .filter-box .arrow-btn{width:42px; height:42px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s ease; color:#475569;}
+    .control-bar .filter-box .arrow-btn:hover{border-color:#0ea5e9; background:#f0f9ff; color:#0ea5e9;}
+    .control-bar .filter-box .arrow-btn.active{background:#0ea5e9; border-color:#0284c7; color:#fff; box-shadow:0 2px 8px rgba(14,165,233,.3);}
+    .control-bar .filter-box .arrow-btn:focus{outline:none; box-shadow:0 0 0 3px rgba(14,165,233,.1);}
+    @media (max-width: 768px){ .control-bar .container-ctrl{flex-direction:column; align-items:stretch;} .control-bar .search-box{min-width:100%; flex:1 1 auto;} .control-bar .filter-box{width:100%; justify-content:space-between;} .control-bar .filter-box select{flex:1;} }
   </style>
 </head>
 <body>
@@ -145,6 +164,29 @@
         <div>
           <!-- Botón para crear un nuevo evento/congreso -->
           <a class="btn-purple" href="{% url 'congreso_evento' %}">Agregar nuevo evento y/o congreso ➜</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de controles: búsqueda y filtrado -->
+    <section class="control-bar">
+      <div class="container-ctrl">
+        <!-- Filtro de ordenamiento -->
+        <div class="filter-box">
+          <span class="sort-label">Ordenar:</span>
+          <select id="sortSelect" aria-label="Tipo de ordenamiento">
+            <option value="creation">Orden de creación</option>
+            <option value="alpha">Alfabético</option>
+          </select>
+          <button id="arrowBtn" class="arrow-btn" aria-label="Invertir orden" title="Invertir orden">
+            <i class="bi bi-arrow-down"></i>
+          </button>
+        </div>
+        
+        <!-- Campo de búsqueda -->
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Buscar congresos..." aria-label="Buscar congresos">
+          <i class="bi bi-search search-icon"></i>
         </div>
       </div>
     </section>
@@ -243,6 +285,112 @@
       var second = confirm('Atención: se eliminarán TODOS los datos asociados a "' + nombre + '" (administrador del congreso, dominios permitidos, campos, niveles de desempeño, talleres, concursos, conferencias, instructores, participantes, equipos e inscripciones). ¿Deseas continuar?');
       return second;
     }
+
+    // Funcionalidad de búsqueda y filtrado de congresos
+    document.addEventListener('DOMContentLoaded', function() {
+      const searchInput = document.getElementById('searchInput');
+      const sortSelect = document.getElementById('sortSelect');
+      const arrowBtn = document.getElementById('arrowBtn');
+      const cardsContainer = document.querySelector('.cards');
+      
+      if (!searchInput || !sortSelect || !arrowBtn || !cardsContainer) return;
+      
+      let isAscending = true;
+      
+      // Guardar orden original
+      const originalCards = Array.from(cardsContainer.querySelectorAll('.card-congreso'));
+      const originalOrder = originalCards.map((card, idx) => ({
+        card: card,
+        title: card.querySelector('.card-title')?.textContent.trim() || '',
+        originalIndex: idx
+      }));
+      
+      function getCards() {
+        return Array.from(cardsContainer.querySelectorAll('.card-congreso'));
+      }
+      
+      function getCardTitle(card) {
+        const titleEl = card.querySelector('.card-title');
+        return titleEl ? titleEl.textContent.trim() : '';
+      }
+      
+      function updateArrowIcon() {
+        const icon = arrowBtn.querySelector('i');
+        if (isAscending) {
+          icon.className = 'bi bi-arrow-down';
+          arrowBtn.classList.remove('active');
+        } else {
+          icon.className = 'bi bi-arrow-up';
+          arrowBtn.classList.add('active');
+        }
+      }
+      
+      function filterAndSort() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const sortType = sortSelect.value;
+        
+        let cards = getCards();
+        
+        // Filtrar
+        cards.forEach(card => {
+          const title = getCardTitle(card).toLowerCase();
+          const matches = !searchTerm || title.includes(searchTerm);
+          card.style.display = matches ? '' : 'none';
+        });
+        
+        // Obtener visibles
+        const visibleCards = cards.filter(card => card.style.display !== 'none');
+        
+        if (visibleCards.length === 0) return;
+        
+        // Ordenar
+        let sorted = [...visibleCards];
+        
+        if (sortType === 'creation') {
+          sorted.sort((a, b) => {
+            const titleA = getCardTitle(a);
+            const titleB = getCardTitle(b);
+            
+            const origA = originalOrder.find(item => item.title === titleA);
+            const origB = originalOrder.find(item => item.title === titleB);
+            
+            const indexA = origA ? origA.originalIndex : 9999;
+            const indexB = origB ? origB.originalIndex : 9999;
+            
+            return isAscending ? (indexA - indexB) : (indexB - indexA);
+          });
+        } else if (sortType === 'alpha') {
+          sorted.sort((a, b) => {
+            const titleA = getCardTitle(a);
+            const titleB = getCardTitle(b);
+            return isAscending 
+              ? titleA.localeCompare(titleB, 'es', { sensitivity: 'base' })
+              : titleB.localeCompare(titleA, 'es', { sensitivity: 'base' });
+          });
+        }
+        
+        // Reordenar en el DOM
+        sorted.forEach(card => {
+          cardsContainer.appendChild(card);
+        });
+      }
+      
+      arrowBtn.addEventListener('click', function() {
+        isAscending = !isAscending;
+        updateArrowIcon();
+        filterAndSort();
+      });
+      
+      sortSelect.addEventListener('change', function() {
+        isAscending = true;
+        updateArrowIcon();
+        filterAndSort();
+      });
+      
+      searchInput.addEventListener('input', filterAndSort);
+      
+      updateArrowIcon();
+    });
   </script>
 </body>
 </html>
